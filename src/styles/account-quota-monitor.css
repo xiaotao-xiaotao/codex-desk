@@ -83,7 +83,7 @@
 .account-quota-list-row:has(> .account-quota-list-credits) { padding-bottom: 8px; }
 .account-quota-credits::before { width: 15px; height: 15px; flex: 0 0 15px; background: var(--lite-accent); content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM12 7v2m0 3v2m0 3v1'/%3E%3C/svg%3E") center / contain no-repeat; }
 .account-quota-credits-title { color: var(--lite-ink); font-size: 12px; }
-.account-quota-credits-count { color: var(--lite-accent); font-size: 11px; font-weight: 700; }
+.account-quota-credits-count { color: var(--lite-ink); font-size: 11px; font-weight: 700; }
 .account-quota-list-credit { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; padding: 3px 5px; border: 1px solid color-mix(in srgb, var(--lite-accent) 23%, transparent); border-radius: 999px; font-size: 11px; line-height: 1.25; white-space: nowrap; }
 .account-quota-credit-description { color: var(--lite-accent); font-size: 11px; font-weight: 700; }
 .account-quota-list-credit time { color: var(--lite-muted); font-variant-numeric: tabular-nums; }
