@@ -75,8 +75,41 @@ async fn read_account_quotas(
 
 #[tauri::command]
 fn read_settings_directory() -> Result<String, String> {
-    // 与账户库和 WebView 偏好复用同一目录规则，兼容系统差异及自定义 CODEX_HOME。
-    account_store::data_directory().map(|path| path.to_string_lossy().into_owned())
+    // 与账户库使用相同路径，兼容系统差异及自定义 CODEX_HOME。
+    account_store::data_directory().map(|path| {
+        path.join(account_store::STORE_NAME)
+            .to_string_lossy()
+            .into_owned()
+    })
+}
+
+#[tauri::command]
+async fn read_preferences(
+    app: AppHandle,
+    state: State<'_, account_store::AccountStoreState>,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    let _guard = state.0.lock().await;
+    let store = account_store::AccountStore::from_app(&app)?;
+    tauri::async_runtime::spawn_blocking(move || store.read_settings())
+        .await
+        .map_err(|_| "设置读取任务中断")?
+}
+
+#[tauri::command]
+async fn save_preference(
+    app: AppHandle,
+    state: State<'_, account_store::AccountStoreState>,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    if !["codex-desk-settings", "codex-desk-theme", "codex-desk-language", "codex-desk-quota-alerts"].contains(&key.as_str()) {
+        return Err("不支持的设置项".into());
+    }
+    let _guard = state.0.lock().await;
+    let store = account_store::AccountStore::from_app(&app)?;
+    tauri::async_runtime::spawn_blocking(move || store.save_setting(key, value))
+        .await
+        .map_err(|_| "设置保存任务中断")?
 }
 
 #[tauri::command]
@@ -443,6 +476,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             read_account_quotas,
             read_settings_directory,
+            read_preferences,
+            save_preference,
             list_saved_accounts,
             save_current_account,
             start_account_login,

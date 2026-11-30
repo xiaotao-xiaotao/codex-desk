@@ -31,3 +31,27 @@ export function readStoredJson(key, fallback) {
     return fallback;
   }
 }
+
+let preferences = {};
+let savePreference;
+let pendingPreferenceWrites = Promise.resolve();
+
+export async function initializePreferences(invoke) {
+  preferences = await invoke("read_preferences");
+  savePreference = (key, value) => invoke("save_preference", { key, value });
+}
+
+export function readPreference(key, fallback) {
+  return preferences[key] ?? fallback;
+}
+
+export async function writePreference(key, value) {
+  const write = pendingPreferenceWrites.then(() => savePreference(key, value));
+  pendingPreferenceWrites = write.catch(() => {});
+  await write;
+  preferences[key] = value;
+}
+
+export function reportPreferenceError(error) {
+  window.dispatchEvent(new CustomEvent("preference-save-error", { detail: String(error) }));
+}

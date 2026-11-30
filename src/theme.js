@@ -1,4 +1,4 @@
-import { readStoredEnum, writeStoredValue } from "./utils/browser-storage.js";
+import { readPreference, writePreference, reportPreferenceError } from "./utils/browser-storage.js";
 
 const THEME_STORAGE_KEY = "codex-desk-theme";
 const THEME_MODES = ["light", "dark"];
@@ -13,13 +13,14 @@ export const THEME_ICONS = {
  * 这样同一套逻辑可由 Windows WebView2 与 macOS WKWebView 复用。
  */
 export function createThemeController() {
-  let mode = readStoredEnum(THEME_STORAGE_KEY, THEME_MODES, "light");
+  let mode = readPreference(THEME_STORAGE_KEY, "light");
 
+  if (!THEME_MODES.includes(mode)) mode = "light";
   const getMode = () => mode;
   const getResolvedTheme = () => mode;
   const cycleMode = () => {
     mode = THEME_MODES[(THEME_MODES.indexOf(mode) + 1) % THEME_MODES.length];
-    writeStoredValue(THEME_STORAGE_KEY, mode);
+    void writePreference(THEME_STORAGE_KEY, mode).catch(reportPreferenceError);
     return mode;
   };
 

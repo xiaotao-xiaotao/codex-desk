@@ -1,4 +1,4 @@
-import { readStoredJson, writeStoredValue } from "../utils/browser-storage.js";
+import { readPreference, writePreference } from "../utils/browser-storage.js";
 
 const SETTINGS_STORAGE_KEY = "codex-desk-settings";
 const DEFAULT_REFRESH_INTERVAL_SECONDS = 180;
@@ -19,7 +19,8 @@ export function normalizeQuotaAlertThresholds(value) {
 function normalizeSettings(value) {
   const refreshIntervalSeconds = Number(value?.refreshIntervalSeconds);
   return {
-    hideEmails: value?.hideEmails === true,
+    emailVisibility: ["show", "mask", "hide"].includes(value?.emailVisibility)
+      ? value.emailVisibility : value?.hideEmails === true ? "mask" : "show",
     // 未配置有效代理模式时默认使用系统代理。
     proxyMode: ["off", "system", "custom"].includes(value?.proxyMode) ? value.proxyMode : "system",
     proxyUrl: typeof value?.proxyUrl === "string" ? value.proxyUrl.trim() : "",
@@ -39,7 +40,9 @@ function cloneSettings(settings) {
 
 /** 本地偏好与应用 HTTP 网络配置同步。 */
 export function createSettingsController({ invoke, onSettingsChanged }) {
-  let settings = normalizeSettings(readStoredJson(SETTINGS_STORAGE_KEY, {}));
+  let settings;
+  try { settings = normalizeSettings(JSON.parse(readPreference(SETTINGS_STORAGE_KEY, "{}"))); }
+  catch { settings = normalizeSettings({}); }
 
   async function initialize() {
     return invoke("configure_network", { proxyMode: settings.proxyMode, proxyUrl: settings.proxyUrl });
@@ -51,8 +54,12 @@ export function createSettingsController({ invoke, onSettingsChanged }) {
       proxyMode: normalized.proxyMode,
       proxyUrl: normalized.proxyUrl,
     });
+    try { await writePreference(SETTINGS_STORAGE_KEY, JSON.stringify(normalized)); }
+    catch (error) {
+      await invoke("configure_network", { proxyMode: settings.proxyMode, proxyUrl: settings.proxyUrl });
+      throw error;
+    }
     settings = normalized;
-    writeStoredValue(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
     onSettingsChanged?.(cloneSettings(settings));
   }
 

@@ -1,4 +1,4 @@
-import { readStoredEnum, writeStoredValue } from "./utils/browser-storage.js";
+import { readPreference, writePreference, reportPreferenceError } from "./utils/browser-storage.js";
 
 const LANGUAGE_STORAGE_KEY = "codex-desk-language";
 const SUPPORTED_LANGUAGES = ["system", "zh-CN", "zh-TW", "en", "ja", "ko"];
@@ -160,7 +160,7 @@ const ACCOUNT_SWITCH_TRANSLATIONS = {
   ko: {
     accountsSwitchPreparing: "새로 고침을 일시 중지하는 중…", accountsSwitchApplying: "인증 정보를 전환하고 서비스를 처리하는 중…", accountsSwitchSyncing: "계정 데이터를 동기화하는 중…",
     accountsCurrentCaption: "현재 로그인", accountsUnsavedCaption: "현재 로그인 · 저장되지 않음", accountsCredentialsChangedCaption: "현재 로그인 · 업데이트 필요", accountsCurrentUnknown: "저장할 ChatGPT 로그인이 없습니다", accountsSave: "현재 계정 저장", accountsUpdateSave: "저장된 계정 업데이트", accountsLoginTitle: "새 계정 로그인",
-    accountsListTitle: "저장된 계정", accountsCount: "계정 {count}개", accountsSelected: "선택된 인증 정보", accountsSwitch: "전환", accountsReconnect: "다시 동기화", accountsRename: "이름 변경", accountsRemove: "계정 삭제", accountsEmailUnknown: "이메일을 확인할 수 없음", accountsLoading: "계정을 불러오는 중…", accountsLoadingHint: "이 기기에 저장된 로그인 정보를 확인합니다.", accountsLocalHint: "로그인 인증 정보는 이 기기에만 저장되며 업로드되지 않습니다. 기기를 안전하게 관리하세요.",
+    accountsListTitle: "저장된 계정", accountsCount: "계정 {count}개", accountsSelected: "현재 계정", accountsSwitch: "전환", accountsReconnect: "다시 동기화", accountsRename: "이름 변경", accountsRemove: "계정 삭제", accountsEmailUnknown: "이메일을 확인할 수 없음", accountsLoading: "계정을 불러오는 중…", accountsLoadingHint: "이 기기에 저장된 로그인 정보를 확인합니다.", accountsLocalHint: "로그인 인증 정보는 이 기기에만 저장되며 업로드되지 않습니다. 기기를 안전하게 관리하세요.",
     accountsFlowKicker: "전환 과정", accountsFlowLocal: "로컬 인증 정보를 교체하고 서비스를 재시작합니다. Codex 요청은 중계하지 않습니다", accountsFlowSaved: "저장된 계정", accountsFlowSwitchLocal: "로컬 전환", accountsFlowSceneTarget: "재시작 후 새 인증 정보 사용", accountsFlowStepOne: "1 계정 선택", accountsFlowStepTwo: "2 인증 정보 교체", accountsFlowStepThree: "3 재시작 후 적용", accountsFlowValidate: "대상 계정을 확인하고 전환", accountsFlowAuthLocation: "CODEX_HOME의 현재 인증 정보", accountsFlowApplyHint: "인증 정보를 쓴 후 실행 중인 서비스 재시작", accountsFlowPrivacy: "계정과 auth.json은 이 기기에 보관됩니다. 이 애니메이션은 전환 과정을 보여줍니다.", accountsFlowDetails: "계정 식별 및 저장 방식 보기", accountsFlowRead: "새로 고칠 때 auth.json을 읽어 저장된 계정과 비교합니다", accountsFlowNew: "일치하는 계정 없음", accountsFlowNewHint: "현재 계정을 저장하여 추가", accountsFlowChanged: "동일 계정의 토큰 변경", accountsFlowChangedHint: "중복 없이 저장된 정보를 업데이트", accountsFlowNote: "전환 전에 저장된 정보를 업데이트하고 실행 중인 서비스만 재시작합니다.", accountsFlowSelect: "저장된 계정 선택",
     accountsManage: "계정 전환", accountsIntro: "자주 사용하는 계정을 저장하세요.", accountsEmptyTitle: "자주 사용하는 계정을 저장하세요", accountsEmptyHint: "현재 로그인을 저장하거나 새 계정으로 로그인하세요.", accountsStorageHint: "현재 저장 방식에서는 계정 전환을 지원하지 않습니다. 파일 관리를 활성화하고 로그인하세요.", accountsEnable: "파일 관리 활성화",
     accountsNameLabel: "계정 이름", accountsNamePlaceholder: "예: 개인 계정, 업무 계정", accountsNameInvalid: "계정 이름을 1~48자로 입력하세요.", accountsBack: "계정 목록으로", accountsCancel: "취소", accountsClose: "계정 관리 닫기", accountsSwitchRestart: "전환하고 재시작", accountsRestartLabel: "로컬 Codex 서비스도 재시작", accountsRestartHint: "공유 서비스를 재시작하면 다른 클라이언트의 작업이 중단될 수 있습니다.", accountsWorking: "처리 중…",
@@ -173,7 +173,7 @@ const ACCOUNT_SWITCH_TRANSLATIONS = {
   "zh-TW": {
     accountsSwitchPreparing: "正在暫停重新整理…", accountsSwitchApplying: "正在切換憑證並處理服務…", accountsSwitchSyncing: "正在同步帳戶資料…",
     accountsCurrentCaption: "目前登入", accountsUnsavedCaption: "目前登入 · 尚未儲存", accountsCredentialsChangedCaption: "目前登入 · 憑證待更新", accountsCurrentUnknown: "目前沒有可儲存的 ChatGPT 登入", accountsSave: "儲存目前帳戶", accountsUpdateSave: "更新儲存", accountsLoginTitle: "登入新帳戶",
-    accountsListTitle: "已儲存帳戶", accountsCount: "{count} 個帳戶", accountsSelected: "已選憑證", accountsSwitch: "切換", accountsReconnect: "重新同步", accountsRename: "重新命名", accountsRemove: "移除帳戶", accountsEmailUnknown: "無法取得電子郵件", accountsLoading: "正在讀取帳戶…", accountsLoadingHint: "正在檢查本機儲存的登入資訊。", accountsLocalHint: "登入憑證僅儲存在本機，不會上傳；請妥善保管此裝置。",
+    accountsListTitle: "已儲存帳戶", accountsCount: "{count} 個帳戶", accountsSelected: "目前帳戶", accountsSwitch: "切換", accountsReconnect: "重新同步", accountsRename: "重新命名", accountsRemove: "移除帳戶", accountsEmailUnknown: "無法取得電子郵件", accountsLoading: "正在讀取帳戶…", accountsLoadingHint: "正在檢查本機儲存的登入資訊。", accountsLocalHint: "登入憑證僅儲存在本機，不會上傳；請妥善保管此裝置。",
     accountsFlowKicker: "切換流程", accountsFlowLocal: "替換本機憑證並重新啟動服務，不代理 Codex 請求", accountsFlowSaved: "已儲存帳戶", accountsFlowSwitchLocal: "本機切換", accountsFlowSceneTarget: "重新啟動後使用新憑證", accountsFlowStepOne: "1 選擇帳戶", accountsFlowStepTwo: "2 替換憑證", accountsFlowStepThree: "3 重新啟動後生效", accountsFlowValidate: "驗證目標帳戶並切換", accountsFlowAuthLocation: "CODEX_HOME 中的目前憑證", accountsFlowApplyHint: "寫入憑證後重新啟動執行中的服務", accountsFlowPrivacy: "帳戶庫與 auth.json 始終留在本機；此動畫示範切換過程。", accountsFlowDetails: "查看帳戶識別與儲存邏輯", accountsFlowRead: "重新整理時讀取 auth.json，並依帳戶身分比對已儲存帳戶", accountsFlowNew: "身分未比對", accountsFlowNewHint: "儲存目前帳戶後新增記錄", accountsFlowChanged: "身分相同，權杖已變更", accountsFlowChangedHint: "更新記錄，不會新增重複帳戶", accountsFlowNote: "切換前更新帳戶記錄，僅重新啟動執行中的服務。", accountsFlowSelect: "選擇已儲存帳戶",
     accountsManage: "切換帳戶", accountsIntro: "儲存常用帳戶，輕鬆切換。", accountsEmptyTitle: "在這裡儲存常用帳戶", accountsEmptyHint: "儲存目前登入，或登入新帳戶。", accountsStorageHint: "目前的儲存方式不支援切換帳戶。請啟用檔案管理後登入。", accountsEnable: "啟用檔案管理",
     accountsNameLabel: "帳戶名稱", accountsNamePlaceholder: "例如：個人帳戶、工作帳戶", accountsNameInvalid: "請輸入 1–48 個字元的帳戶名稱。", accountsBack: "返回帳戶列表", accountsCancel: "取消", accountsClose: "關閉帳戶管理", accountsSwitchRestart: "切換並重新啟動", accountsRestartLabel: "同時重新啟動本機 Codex 服務", accountsRestartHint: "重新啟動共用服務可能中斷其他用戶端的工作。", accountsWorking: "處理中…",
@@ -186,7 +186,7 @@ const ACCOUNT_SWITCH_TRANSLATIONS = {
   ja: {
     accountsSwitchPreparing: "更新を一時停止しています…", accountsSwitchApplying: "認証情報を切り替え、サービスを処理しています…", accountsSwitchSyncing: "アカウントデータを同期しています…",
     accountsCurrentCaption: "現在のログイン", accountsUnsavedCaption: "現在のログイン · 未保存", accountsCredentialsChangedCaption: "現在のログイン · 更新が必要", accountsCurrentUnknown: "保存できる ChatGPT ログインがありません", accountsSave: "現在のアカウントを保存", accountsUpdateSave: "保存内容を更新", accountsLoginTitle: "新しいアカウントでログイン",
-    accountsListTitle: "保存済みアカウント", accountsCount: "{count} 件", accountsSelected: "選択中の認証情報", accountsSwitch: "切り替え", accountsReconnect: "再同期", accountsRename: "名前を変更", accountsRemove: "削除", accountsEmailUnknown: "メールアドレス不明", accountsLoading: "読み込み中…", accountsLoadingHint: "保存済みのログイン情報を確認しています。", accountsLocalHint: "認証情報はこの端末にのみ保存され、アップロードされません。端末を安全に管理してください。",
+    accountsListTitle: "保存済みアカウント", accountsCount: "{count} 件", accountsSelected: "現在のアカウント", accountsSwitch: "切り替え", accountsReconnect: "再同期", accountsRename: "名前を変更", accountsRemove: "削除", accountsEmailUnknown: "メールアドレス不明", accountsLoading: "読み込み中…", accountsLoadingHint: "保存済みのログイン情報を確認しています。", accountsLocalHint: "認証情報はこの端末にのみ保存され、アップロードされません。端末を安全に管理してください。",
     accountsFlowKicker: "切り替えの流れ", accountsFlowLocal: "ローカルの認証情報を置き換えてサービスを再起動します。Codex の通信は中継しません", accountsFlowSaved: "保存済みアカウント", accountsFlowSwitchLocal: "ローカルで切り替え", accountsFlowSceneTarget: "再起動後に新しい認証情報を使用", accountsFlowStepOne: "1 アカウントを選択", accountsFlowStepTwo: "2 認証情報を置き換え", accountsFlowStepThree: "3 再起動して適用", accountsFlowValidate: "対象アカウントを確認して切り替え", accountsFlowAuthLocation: "CODEX_HOME 内の現在の認証情報", accountsFlowApplyHint: "書き込み後、実行中のサービスを再起動", accountsFlowPrivacy: "アカウントと auth.json は端末内に保存されます。このアニメーションは切り替えの説明です。", accountsFlowDetails: "アカウントの識別と保存の仕組み", accountsFlowRead: "更新時に auth.json を読み込み、保存済みアカウントと照合します", accountsFlowNew: "一致するアカウントなし", accountsFlowNewHint: "現在のアカウントを保存して追加", accountsFlowChanged: "同じアカウントでトークンが変更", accountsFlowChangedHint: "重複を作らず保存内容を更新", accountsFlowNote: "切り替え前に保存内容を更新し、実行中のサービスのみ再起動します。", accountsFlowSelect: "保存済みアカウントを選択",
     accountsManage: "アカウントを切り替え", accountsIntro: "よく使うアカウントを保存します。", accountsEmptyTitle: "アカウントを保存しましょう", accountsEmptyHint: "現在のログインを保存するか、新しいアカウントでログインしてください。", accountsStorageHint: "現在の保存方式では切り替えできません。ファイル管理を有効にしてログインしてください。", accountsEnable: "ファイル管理を有効化",
     accountsNameLabel: "アカウント名", accountsNamePlaceholder: "例：個人用、仕事用", accountsNameInvalid: "アカウント名を1〜48文字で入力してください。", accountsBack: "一覧に戻る", accountsCancel: "キャンセル", accountsClose: "アカウント管理を閉じる", accountsSwitchRestart: "切り替えて再起動", accountsRestartLabel: "ローカルの Codex サービスも再起動", accountsRestartHint: "共有サービスの再起動により、他のクライアントの作業が中断される場合があります。", accountsWorking: "処理中…",
@@ -216,12 +216,12 @@ const ACCOUNT_SWITCH_TRANSLATIONS = {
     accountsLoginStatusFailed: "暂时无法读取登录进度，正在重试。你也可以取消后重新登录。",
     accountsManage: "切换账户", accountsTitle: "账户管理", accountsIntro: "保存常用账户，让工作与个人登录轻松切换。", accountsFlowKicker: "切换链路", accountsFlowLocal: "替换本机凭据并重启服务，不代理 Codex 请求", accountsFlowSaved: "已保存账户", accountsFlowSwitchLocal: "本地切换", accountsFlowSceneTarget: "重启后使用新凭据", accountsFlowStepOne: "1 选择账户", accountsFlowStepTwo: "2 替换凭据", accountsFlowStepThree: "3 重启后生效", accountsFlowValidate: "校验目标账户并执行切换", accountsFlowAuthLocation: "CODEX_HOME 中的当前凭据", accountsFlowApplyHint: "写入凭据后重启已运行的服务", accountsFlowPrivacy: "账户库与 auth.json 始终留在本机；此动画演示切换过程。", accountsFlowDetails: "查看账户识别与保存逻辑", accountsFlowRead: "自动刷新或手动刷新会读取 auth.json，并按账户身份匹配已保存账户", accountsFlowNew: "身份未匹配", accountsFlowNewHint: "保存当前账户后新增记录", accountsFlowChanged: "身份相同，Token 有变化", accountsFlowChangedHint: "更新保存记录，不会新增重复账户", accountsFlowNote: "切换前会更新账户记录，仅重启已运行的服务；未运行时下次启动生效。", accountsFlowSelect: "选择已保存账户", accountsSwitchGuideKicker: "切换说明", accountsSwitchGuideTitle: "账户如何切换", accountsSwitchGuideHint: "切换会更新本机登录凭据，仅重启已运行的服务，不会上传账户信息。", accountsSwitchGuideStepOne: "选择账户", accountsSwitchGuideStepOneHint: "从已保存账户中选择目标", accountsSwitchGuideStepTwo: "替换本机凭据", accountsSwitchGuideStepTwoHint: "安全更新当前 auth.json", accountsSwitchGuideStepThree: "重启后生效", accountsSwitchGuideStepThreeHint: "仅重启已运行的服务，未运行时下次启动生效",
     settingsEmailVisibility: "邮箱显示", settingsEmailVisibilityHint: "统一控制账户用量和账户管理中的邮箱显示。账户名称不受影响。",
-    settingsEmailShow: "显示完整邮箱", settingsEmailHide: "隐藏邮箱（脱敏显示）",
+    settingsEmailShow: "显示完整邮箱", settingsEmailMask: "隐藏邮箱（脱敏显示）", settingsEmailHide: "完全隐藏邮箱",
     accountsUnsavedHint: "识别到未保存的账户，点击保存当前账户", accountsUnsavedCaption: "当前登录 · 尚未保存",
     accountsCredentialsChangedHint: "登录凭据已更新，点击更新保存", accountsCredentialsChangedCaption: "当前登录 · 凭据待更新",
     accountsUpdateSave: "更新保存", accountsCredentialsUpdateHint: "当前账户的登录凭据有变化，将更新原保存记录，不会新增账户。",
     accountsCurrentCaption: "当前登录", accountsCurrentUnknown: "暂无可保存的 ChatGPT 登录", accountsSave: "保存当前账户",
-    accountsListTitle: "已保存账户", accountsCount: "{count} 个账户", accountsSelected: "已选凭据", accountsSwitch: "切换", accountsReconnect: "重新同步",
+    accountsListTitle: "已保存账户", accountsCount: "{count} 个账户", accountsSelected: "当前账户", accountsSwitch: "切换", accountsReconnect: "重新同步",
     accountsRename: "重命名", accountsRemove: "移除账户", accountsEmailUnknown: "邮箱信息不可用", accountsLoading: "正在读取账户…", accountsLoadingHint: "正在检查本机保存的登录信息。",
     accountsEmptyTitle: "把常用账户留在这里", accountsEmptyHint: "保存当前登录，或点击“登录新账户”完成浏览器授权。",
     accountsLocalHint: "登录凭据仅保存在本机，不会上传；请妥善保管此设备。",
@@ -242,12 +242,12 @@ const ACCOUNT_SWITCH_TRANSLATIONS = {
     accountsLoginReady: "Connect your ChatGPT account", accountsLoginPreparing: "Preparing authorization…", accountsLoginSaving: "Authorization complete. Saving…", accountsLoginWaiting: "Waiting for browser authorization", accountsLoginWaitingHint: "Complete authorization in your browser. This request expires after 15 minutes.", accountsLoginLocalHint: "Credentials stay on this device. Adding an account does not switch your current sign-in.", accountsLoginStepName: "Name (optional)", accountsLoginStepBrowser: "Browser authorization", accountsLoginStepSave: "Save account", accountsLoginReopen: "Reopen authorization page", accountsLoginCancel: "Cancel sign-in", accountsLoginOpened: "Continue authorization in your browser.", accountsLoginSaved: "New sign-in saved.", accountsLoginCleanup: "Account saved, but the temporary directory could not be removed.", accountsLoginStatusFailed: "Could not read sign-in status. Retrying…", accountsLoginHint: "Complete ChatGPT authorization in your browser.", accountsLoginConfirm: "Start browser authorization",
     accountsManage: "Switch account", accountsTitle: "Your accounts", accountsIntro: "Keep your everyday accounts ready for work and personal use.", accountsFlowKicker: "SWITCHING FLOW", accountsFlowLocal: "Local credentials and service restart; no Codex request proxy", accountsFlowSaved: "Saved accounts", accountsFlowSwitchLocal: "Local switch", accountsFlowSceneTarget: "New credentials after restart", accountsFlowStepOne: "1 Select account", accountsFlowStepTwo: "2 Replace credentials", accountsFlowStepThree: "3 Restart to apply", accountsFlowValidate: "Validate the target and switch", accountsFlowAuthLocation: "Current credentials in CODEX_HOME", accountsFlowApplyHint: "Restart a running service after writing credentials", accountsFlowPrivacy: "Saved accounts and auth.json stay on this device. This animation illustrates the switch.", accountsFlowDetails: "How accounts are detected and saved", accountsFlowRead: "Automatic or manual refresh reads auth.json and matches saved account identity", accountsFlowNew: "No matching identity", accountsFlowNewHint: "Save the current account to add a record", accountsFlowChanged: "Same identity, changed tokens", accountsFlowChangedHint: "Update the saved record without adding a duplicate", accountsFlowNote: "Update saved credentials and restart a running service. A stopped service applies them on its next start.", accountsFlowSelect: "Choose a saved account", accountsSwitchGuideKicker: "SWITCH GUIDE", accountsSwitchGuideTitle: "How account switching works", accountsSwitchGuideHint: "Switching updates local credentials and only restarts a running service. Account data is never uploaded.", accountsSwitchGuideStepOne: "Choose an account", accountsSwitchGuideStepOneHint: "Pick a saved target account", accountsSwitchGuideStepTwo: "Replace local credentials", accountsSwitchGuideStepTwoHint: "Update the current auth.json safely", accountsSwitchGuideStepThree: "Restart to apply", accountsSwitchGuideStepThreeHint: "Restart only if running; otherwise apply on next start",
     settingsEmailVisibility: "Email visibility", settingsEmailVisibilityHint: "Controls emails in account usage and account management. Account labels stay unchanged.",
-    settingsEmailShow: "Show full emails", settingsEmailHide: "Hide emails (masked)",
+    settingsEmailShow: "Show full emails", settingsEmailMask: "Hide emails (masked)", settingsEmailHide: "Hide emails completely",
     accountsUnsavedHint: "An unsaved account was detected. Save your current account.", accountsUnsavedCaption: "Current sign-in · Not saved",
     accountsCredentialsChangedHint: "Sign-in credentials changed. Update the saved account.", accountsCredentialsChangedCaption: "Current sign-in · Update needed",
     accountsUpdateSave: "Update saved account", accountsCredentialsUpdateHint: "Your sign-in credentials changed. This updates the existing saved account without adding another account.",
     accountsCurrentCaption: "Local sign-in credentials", accountsCurrentUnknown: "No ChatGPT sign-in available to save", accountsSave: "Save current account",
-    accountsListTitle: "Saved accounts", accountsCount: "{count} accounts", accountsSelected: "Selected credentials", accountsSwitch: "Switch", accountsReconnect: "Sync again",
+    accountsListTitle: "Saved accounts", accountsCount: "{count} accounts", accountsSelected: "Current account", accountsSwitch: "Switch", accountsReconnect: "Sync again",
     accountsRename: "Rename", accountsRemove: "Remove account", accountsEmailUnknown: "Email unavailable", accountsLoading: "Reading accounts…", accountsLoadingHint: "Checking sign-in details saved on this device.",
     accountsEmptyTitle: "Keep your accounts close", accountsEmptyHint: "Save your current sign-in. Sign in to another account in Codex, then save it here too.",
     accountsLocalHint: "Credentials stay on this device and are never uploaded. Keep this device secure.",
@@ -266,35 +266,35 @@ const ACCOUNT_SWITCH_TRANSLATIONS = {
 
 const ACCOUNT_QUOTA_TRANSLATIONS = {
   "zh-CN": {
-    accountQuotaListTitle: "账户列表", accountQuotaFilterAll: "全部", accountQuotaFilterLabel: "按套餐筛选账户", accountQuotaResetCardsTitle: "重置卡",
+    accountQuotaListTitle: "账户列表", accountQuotaFilterAll: "全部", accountQuotaFilterLabel: "按套餐筛选账户", accountQuotaResetCardsTitle: "重置卡", accountQuotaResetCardsCount: "{count} 张",
     accountQuotaResetCardLabel: "重置卡{index}：",
     accountQuotaResetCardsExpand: "展开其余 {count} 张", accountQuotaResetCardsCollapse: "收起",
     accountQuotaResetCreditsUnavailable: "重置卡暂不可用",
     accountQuotaMonitorHint: "同时查看已保存账户的额度余量与重置时间，查询不会切换当前登录。", accountQuotaRefreshing: "正在查询账户额度…",  accountQuotaHealthy: "状态正常", accountQuotaAttention: "需要注意", accountQuotaRemaining: "剩余", accountQuotaCurrent: "当前账户", accountQuotaCreditsCount: "充值卡 {count} 次", accountQuotaCreditsExpiry: "最近到期：{value}", accountQuotaCreditsExpiryItem: "第 {index} 张：{value}", accountQuotaCreditsExpiryUnknown: "暂无到期时间", accountQuotaUnavailable: "额度暂不可用", accountQuotaNoAccounts: "还没有可监控的账户", accountQuotaNoAccountsHint: "先在账户管理中保存一个 ChatGPT 账户，再回来刷新额度。", accountQuotaQueryFailed: "额度查询失败：{error}",
   },
   "zh-TW": {
-    accountQuotaListTitle: "帳戶列表", accountQuotaFilterAll: "全部", accountQuotaFilterLabel: "按方案篩選帳戶", accountQuotaResetCardsTitle: "重設卡",
+    accountQuotaListTitle: "帳戶列表", accountQuotaFilterAll: "全部", accountQuotaFilterLabel: "按方案篩選帳戶", accountQuotaResetCardsTitle: "重設卡", accountQuotaResetCardsCount: "{count} 張",
     accountQuotaResetCardLabel: "重設卡{index}：",
     accountQuotaResetCardsExpand: "展開其餘 {count} 張", accountQuotaResetCardsCollapse: "收合",
     accountQuotaResetCreditsUnavailable: "重置卡暫無法使用",
     accountQuotaMonitorHint: "同時查看已保存帳戶的額度餘量與重設時間，查詢不會切換目前登入。", accountQuotaRefreshing: "正在查詢帳戶額度…",  accountQuotaHealthy: "狀態正常", accountQuotaAttention: "需要注意", accountQuotaRemaining: "剩餘", accountQuotaCurrent: "目前帳戶", accountQuotaCreditsCount: "充值卡 {count} 次", accountQuotaCreditsExpiry: "最近到期：{value}", accountQuotaCreditsExpiryUnknown: "暫無到期時間", accountQuotaUnavailable: "額度暫不可用", accountQuotaNoAccounts: "還沒有可監控的帳戶", accountQuotaNoAccountsHint: "先在帳戶管理中保存一個 ChatGPT 帳戶，再回來重新整理額度。", accountQuotaQueryFailed: "額度查詢失敗：{error}",
   },
   en: {
-    accountQuotaListTitle: "Accounts", accountQuotaFilterAll: "All", accountQuotaFilterLabel: "Filter accounts by plan", accountQuotaResetCardsTitle: "Reset cards",
+    accountQuotaListTitle: "Accounts", accountQuotaFilterAll: "All", accountQuotaFilterLabel: "Filter accounts by plan", accountQuotaResetCardsTitle: "Reset cards", accountQuotaResetCardsCount: "{count}",
     accountQuotaResetCardLabel: "Reset card {index}:",
     accountQuotaResetCardsExpand: "Show {count} more", accountQuotaResetCardsCollapse: "Show less",
     accountQuotaResetCreditsUnavailable: "Reset credits unavailable",
     accountQuotaMonitorHint: "See saved account headroom and reset times together. Queries never switch the active sign-in.", accountQuotaRefreshing: "Querying account quotas…",  accountQuotaHealthy: "Healthy", accountQuotaAttention: "Needs attention", accountQuotaRemaining: "Remaining", accountQuotaCurrent: "Current", accountQuotaCreditsCount: "Recharge cards: {count}", accountQuotaCreditsExpiry: "Earliest expiry: {value}", accountQuotaCreditsExpiryItem: "Card {index}: {value}", accountQuotaCreditsExpiryUnknown: "Expiry unavailable", accountQuotaUnavailable: "Unavailable", accountQuotaNoAccounts: "No accounts to monitor", accountQuotaNoAccountsHint: "Save a ChatGPT account in account management, then refresh this view.", accountQuotaQueryFailed: "Quota query failed: {error}",
   },
   ja: {
-    accountQuotaListTitle: "アカウント一覧", accountQuotaFilterAll: "すべて", accountQuotaFilterLabel: "プランで絞り込む", accountQuotaResetCardsTitle: "リセットカード",
+    accountQuotaListTitle: "アカウント一覧", accountQuotaFilterAll: "すべて", accountQuotaFilterLabel: "プランで絞り込む", accountQuotaResetCardsTitle: "リセットカード", accountQuotaResetCardsCount: "{count} 枚",
     accountQuotaResetCardLabel: "リセットカード{index}：",
     accountQuotaResetCardsExpand: "残り{count}枚を表示", accountQuotaResetCardsCollapse: "折りたたむ",
     accountQuotaResetCreditsUnavailable: "リセットカードを取得できません",
     accountQuotaMonitorHint: "保存済みアカウントの残量とリセット時刻をまとめて確認できます。現在のログインは切り替わりません。", accountQuotaRefreshing: "アカウントのクォータを確認中…",  accountQuotaHealthy: "正常", accountQuotaAttention: "要確認", accountQuotaRemaining: "残り", accountQuotaCurrent: "現在", accountQuotaUnavailable: "利用不可", accountQuotaNoAccounts: "監視するアカウントがありません", accountQuotaNoAccountsHint: "アカウント管理で ChatGPT アカウントを保存してから更新してください。", accountQuotaQueryFailed: "クォータの確認に失敗：{error}",
   },
   ko: {
-    accountQuotaListTitle: "계정 목록", accountQuotaFilterAll: "전체", accountQuotaFilterLabel: "요금제로 계정 필터링", accountQuotaResetCardsTitle: "재설정 카드",
+    accountQuotaListTitle: "계정 목록", accountQuotaFilterAll: "전체", accountQuotaFilterLabel: "요금제로 계정 필터링", accountQuotaResetCardsTitle: "재설정 카드", accountQuotaResetCardsCount: "{count}장",
     accountQuotaResetCardLabel: "재설정 카드 {index}:",
     accountQuotaResetCardsExpand: "나머지 {count}장 펼치기", accountQuotaResetCardsCollapse: "접기",
     accountQuotaResetCreditsUnavailable: "재설정 카드를 사용할 수 없음",
@@ -425,8 +425,9 @@ function resolveSystemLanguage() {
  * Windows WebView2 和 macOS WKWebView 均通过 navigator.language(s) 提供系统语言。
  */
 export function createI18n() {
-  let mode = readStoredEnum(LANGUAGE_STORAGE_KEY, SUPPORTED_LANGUAGES, "system");
+  let mode = readPreference(LANGUAGE_STORAGE_KEY, "system");
 
+  if (!SUPPORTED_LANGUAGES.includes(mode)) mode = "system";
   const getLanguage = () => (mode === "system" ? resolveSystemLanguage() : mode);
   const getLocale = () => LOCALE_BY_LANGUAGE[getLanguage()];
   const isSystemMode = () => mode === "system";
@@ -444,7 +445,7 @@ export function createI18n() {
   };
   const setMode = (nextMode) => {
     mode = SUPPORTED_LANGUAGES.includes(nextMode) ? nextMode : "system";
-    writeStoredValue(LANGUAGE_STORAGE_KEY, mode);
+    void writePreference(LANGUAGE_STORAGE_KEY, mode).catch(reportPreferenceError);
   };
 
   return { getLanguage, getLocale, getMode, getLabelKey, isSystemMode, setMode, t };

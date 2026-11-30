@@ -161,7 +161,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     proxyUrl.value = settings.proxyUrl;
     renderProxyMode();
     refreshInterval.value = String(settings.refreshIntervalSeconds);
-    emailVisibilityOptions.forEach((input) => { input.checked = input.value === (settings.hideEmails ? "hide" : "show"); });
+    emailVisibilityOptions.forEach((input) => { input.checked = input.value === settings.emailVisibility; });
     thresholdInputs.forEach((input, index) => {
       input.value = String(settings.quotaAlertThresholds[index]);
     });
@@ -179,7 +179,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     storageHint.textContent = storagePath
       ? t("settingsStorageHint", { path: storagePath })
       : storageError ? t("settingsStorageReadFailed") : t("settingsStorageLoading");
-    storageHint.title = storagePath ?? storageError ?? "";
+    storageHint.title = storageError ?? storageHint.textContent;
   }
 
   async function readStoragePath() {
@@ -209,6 +209,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     document.querySelector("#settings-email-label").textContent = t("settingsEmailVisibility");
     document.querySelector("#settings-email-hint").textContent = t("settingsEmailVisibilityHint");
     document.querySelector("#settings-email-show").textContent = t("settingsEmailShow");
+    document.querySelector("#settings-email-mask").textContent = t("settingsEmailMask");
     document.querySelector("#settings-email-hide").textContent = t("settingsEmailHide");
     openButton.title = openButton.ariaLabel = t("openSettings");
     renderCloseIconButton(closeButton, { label: t("closeSettings") });
@@ -273,7 +274,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     showStatus(t("settingsSaving"));
     try {
       await onSave({
-        hideEmails: emailVisibilityOptions.some((input) => input.checked && input.value === "hide"),
+        emailVisibility: emailVisibilityOptions.find((input) => input.checked)?.value ?? "show",
         proxyMode: selectedProxyMode(),
         proxyUrl: proxyUrl.value.trim(),
         refreshIntervalSeconds: Number(refreshInterval.value),

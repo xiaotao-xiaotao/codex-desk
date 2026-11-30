@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LANGUAGE_OPTIONS, createI18n } from "./i18n.js";
 import { THEME_ICONS, createThemeController } from "./theme.js";
+import { initializePreferences } from "./utils/browser-storage.js";
 import { renderCloseIconButton } from "./utils/close-icon-button.js";
 import { createDateFormatters } from "./utils/date-formatters.js";
 import { createLoadingOverlay } from "./utils/loading-overlay.js";
@@ -15,6 +16,8 @@ import { createAccountQuotaMonitorView } from "./views/account-quota-monitor-vie
 import { createQuotaView } from "./views/quota-view.js";
 import { createSettingsDialogView } from "./views/settings-dialog-view.js";
 
+async function main() {
+await initializePreferences(invoke);
 const DRAG_THRESHOLD_PX = 4;
 const RESIZE_EDGE_PX = 7;
 
@@ -89,7 +92,7 @@ const accountQuotaMonitorView = createAccountQuotaMonitorView({
   formatResetAt,
   formatRelativeCountdown,
   formatResetCountdown,
-  getHideEmails: () => settingsController.getSettings().hideEmails,
+  getEmailVisibility: () => settingsController.getSettings().emailVisibility,
   onToggleAlerts: () => toggleQuotaAlerts(),
   getAlertsEnabled: () => quotaAlerts.isEnabled(),
   getAlertLevel: quotaAlerts.getAlertLevel,
@@ -97,7 +100,7 @@ const accountQuotaMonitorView = createAccountQuotaMonitorView({
 const accountSwitchView = createAccountSwitchView({
   t,
   invoke,
-  getHideEmails: () => settingsController.getSettings().hideEmails,
+  getEmailVisibility: () => settingsController.getSettings().emailVisibility,
   onOpen: () => setDashboardSection("accounts"),
   onBeforeSwitch: async () => {
     if (autoRefreshTimer !== null) window.clearTimeout(autoRefreshTimer);
@@ -507,6 +510,7 @@ function restartAutoRefreshTimer() {
 }
 
 async function bootstrap() {
+  window.addEventListener("preference-save-error", (event) => setStatus(t("settingsSaveFailed", { error: event.detail }), "error"));
   applyLanguage();
   setupLanguageControls();
   setupDashboardNavigation();
@@ -552,7 +556,11 @@ async function bootstrap() {
   restartAutoRefreshTimer();
 }
 
-bootstrap().catch((error) => {
+await bootstrap();
+}
+
+main().catch((error) => {
   console.error("初始化悬浮窗失败", error);
-  setStatus(t("initializationFailed", { error: String(error) }), "error");
+  const status = document.querySelector("#status");
+  if (status) status.textContent = `初始化失败：${String(error)}`;
 });

@@ -12,7 +12,7 @@ export function createAccountQuotaMonitorView({
   formatResetAt,
   formatRelativeCountdown,
   formatResetCountdown,
-  getHideEmails = () => false,
+  getEmailVisibility = () => "show",
   onToggleAlerts = async () => {},
   getAlertsEnabled = () => false,
   getAlertLevel = () => 0,
@@ -194,7 +194,10 @@ export function createAccountQuotaMonitorView({
     const title = document.createElement("strong");
     title.className = "account-quota-credits-title";
     title.textContent = t("accountQuotaResetCardsTitle");
-    footer.append(title);
+    const countBadge = document.createElement("span");
+    countBadge.className = "account-quota-credits-count";
+    countBadge.textContent = t("accountQuotaResetCardsCount", { count });
+    footer.append(title, countBadge);
     const entries = document.createElement("span"); entries.className = "account-quota-list-credit-entries";
     entries.id = `account-quota-${featured ? "featured" : "list"}-credits-${snapshot.id}`;
     footer.append(entries);
@@ -216,8 +219,23 @@ export function createAccountQuotaMonitorView({
         label.className = "visually-hidden";
         const expiry = document.createElement("time");
         const expiresAt = creditDetails[index]?.expiresAt;
-        expiry.textContent = expiresAt ? formatResetAt(expiresAt) : t("accountQuotaCreditsExpiryUnknown");
-        credit.append(label, expiry);
+        const validExpiry = typeof expiresAt === "number" && Number.isFinite(expiresAt) && expiresAt > 0
+          && !Number.isNaN(new Date(expiresAt * 1_000).getTime());
+        if (validExpiry) {
+          const countdown = expiresAt * 1_000 <= Date.now()
+            ? t("accountSubscriptionExpired")
+            : t("accountSubscriptionExpiryCountdown", { value: formatRelativeCountdown(expiresAt) });
+          const description = document.createElement("span");
+          description.className = "account-quota-credit-description";
+          description.textContent = countdown;
+          credit.append(description);
+          credit.setAttribute("role", "group");
+          credit.setAttribute("aria-label", `${label.textContent} ${countdown} ${formatResetAt(expiresAt)}`);
+          expiry.dateTime = new Date(expiresAt * 1_000).toISOString();
+        }
+        expiry.textContent = validExpiry ? formatResetAt(expiresAt) : t("accountQuotaCreditsExpiryUnknown");
+        credit.prepend(label);
+        credit.append(expiry);
         entries.append(credit);
       }
       if (toggle) {
@@ -312,7 +330,7 @@ export function createAccountQuotaMonitorView({
       detailName.innerHTML = `<div class="account-quota-featured-name"><strong></strong></div><div class="account-quota-featured-meta"><span class="account-quota-featured-email"></span><span class="account-quota-featured-badge"></span></div>`;
       detailName.querySelector("strong").textContent = focused.label;
       detailName.querySelector("strong").title = focused.label;
-      detailName.querySelector(".account-quota-featured-email").textContent = displayEmail(focused.email || t("accountsEmailUnknown"), getHideEmails());
+      detailName.querySelector(".account-quota-featured-email").textContent = displayEmail(focused.email || t("accountsEmailUnknown"), getEmailVisibility());
       const detailBadge = detailName.querySelector(".account-quota-featured-badge");
       if (focused.success) {
         const detailPlan = document.createElement("span");
@@ -359,7 +377,7 @@ export function createAccountQuotaMonitorView({
       const rowText = document.createElement("span"); rowText.innerHTML = `<span class="account-quota-list-name"><strong></strong></span><small></small>`;
       rowText.querySelector("strong").textContent = snapshot.label;
       rowText.querySelector("strong").title = snapshot.label;
-      rowText.querySelector("small").textContent = displayEmail(snapshot.email || t("accountsEmailUnknown"), getHideEmails());
+      rowText.querySelector("small").textContent = displayEmail(snapshot.email || t("accountsEmailUnknown"), getEmailVisibility());
       rowText.append(renderSubscriptionExpiry(snapshot));
       rowIdentity.append(rowAvatar, rowText);
       const quotaDetails = document.createElement("span"); quotaDetails.className = "account-quota-list-details";

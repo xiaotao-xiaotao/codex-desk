@@ -11,7 +11,7 @@ use std::{
 use toml_edit::{value, DocumentMut};
 
 const STORE_VERSION: u32 = 1;
-const STORE_NAME: &str = "config.json";
+pub(crate) const STORE_NAME: &str = "config.json";
 const DATA_DIRECTORY: &str = ".codex-desk";
 const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_LABEL_CHARS: usize = 48;
@@ -59,6 +59,8 @@ struct Identity {
 struct StoreFile {
     version: u32,
     accounts: Vec<SavedAccount>,
+    #[serde(default)]
+    settings: std::collections::HashMap<String, String>,
 }
 
 impl Default for StoreFile {
@@ -66,6 +68,7 @@ impl Default for StoreFile {
         Self {
             version: STORE_VERSION,
             accounts: Vec::new(),
+            settings: Default::default(),
         }
     }
 }
@@ -110,6 +113,16 @@ impl AccountStore {
             home,
             path: data_directory()?.join(STORE_NAME),
         })
+    }
+
+    pub fn read_settings(&self) -> Result<std::collections::HashMap<String, String>, String> {
+        Ok(self.load()?.settings)
+    }
+
+    pub fn save_setting(&self, key: String, value: String) -> Result<(), String> {
+        let mut store = self.load()?;
+        store.settings.insert(key, value);
+        self.persist(&store)
     }
 
     pub fn snapshot(&self) -> Result<AccountStoreSnapshot, String> {
@@ -649,6 +662,20 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn settings_and_accounts_survive_each_others_writes() {
+        let (_dir, store) = setup();
+        store.save_login(&auth("a", "refresh-a"), "账户").unwrap();
+        store.save_setting("codex-desk-theme".into(), "dark".into()).unwrap();
+        store.save_login(&auth("b", "refresh-b"), "第二个账户").unwrap();
+        let saved = store.load().unwrap();
+        assert_eq!(saved.accounts.len(), 2);
+        assert_eq!(saved.settings.get("codex-desk-theme").map(String::as_str), Some("dark"));
+        fs::write(&store.path, b"broken").unwrap();
+        assert!(store.save_setting("codex-desk-theme".into(), "light".into()).is_err());
+        assert_eq!(fs::read(&store.path).unwrap(), b"broken");
+    }
 
     fn setup() -> (tempfile::TempDir, AccountStore) {
         let dir = tempfile::tempdir().unwrap();

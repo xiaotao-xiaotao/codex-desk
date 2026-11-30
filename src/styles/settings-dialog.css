@@ -60,7 +60,7 @@
 .settings-status[data-kind="success"] .settings-status-icon { display: block; }
 .settings-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; padding: 10px 18px; background: transparent; }
 .settings-footer-info { flex: 1 1 260px; min-width: 0; }
-.settings-storage-hint { margin: 0; overflow: hidden; color: var(--settings-muted); font-size: 12px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.settings-storage-hint { margin: 0; color: var(--settings-muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .settings-action-area { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; min-width: 0; max-width: 100%; }
 /* 错误允许占满整行，避免长错误挤压按钮或被成功提示的紧凑布局裁切。 */
 .settings-action-area:has(.settings-status[data-kind="error"]:not([hidden])) { flex-basis: 100%; }

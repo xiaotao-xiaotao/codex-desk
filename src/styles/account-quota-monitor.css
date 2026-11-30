@@ -15,6 +15,8 @@
 /* 邮箱与套餐到期信息并排显示；窄空间下自动换行且保留完整日期。 */
 .account-quota-identity .account-quota-featured-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
 .account-quota-identity .account-quota-featured-badge { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; max-width: 100%; overflow: visible; color: var(--lite-muted); font-size: 12px; line-height: 1.5; text-overflow: clip; white-space: normal; }
+.account-quota-featured-email:empty, .account-quota-list-identity small:empty { display: none; }
+.account-quota-featured-email:empty + .account-quota-featured-badge::before { display: none; }
 .account-quota-identity .account-quota-featured-badge::before { width: 1px; height: 12px; align-self: center; background: var(--lite-border); content: ""; }
 .account-quota-featured-plan, .account-quota-list-plan { padding: 2px 7px; border-radius: 6px; color: var(--lite-accent); background: var(--lite-accent-soft); font-weight: 700; text-transform: capitalize; }
 .account-quota-featured-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; max-width: 100%; }
@@ -75,14 +77,17 @@
 .account-quota-list-mini-item i { display: block; height: 6px; overflow: hidden; border-radius: 5px; background: linear-gradient(to right, var(--quota-color) var(--mini-progress), var(--quota-track) var(--mini-progress)); }
 .account-quota-list-mini-item small { display: flex; flex-wrap: wrap; gap: 2px 8px; min-width: 0; color: var(--lite-muted); font-size: 11px; line-height: 1.5; white-space: nowrap; }
 .account-quota-list-credits { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--lite-border) 70%, transparent); color: var(--lite-muted); font-size: 11px; font-weight: 400; line-height: 1.4; }
-.account-quota-credits { gap: 4px 14px; }
-.account-quota-featured-credits { margin-top: 14px; padding-top: 12px; }
-.account-quota-credits::before { width: 15px; height: 15px; flex: 0 0 15px; align-self: center; background: var(--lite-accent); content: ""; mask: var(--sync-icon-mask) center / contain no-repeat; }
+.account-quota-credits { align-items: center; gap: 4px 6px; }
+.account-quota-featured-credits { margin-top: 14px; padding-top: 6px; }
+.account-quota-featured-card:has(> .account-quota-list-credits) { padding-bottom: 10px; }
+.account-quota-list-row:has(> .account-quota-list-credits) { padding-bottom: 8px; }
+.account-quota-credits::before { width: 15px; height: 15px; flex: 0 0 15px; background: var(--lite-accent); content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM12 7v2m0 3v2m0 3v1'/%3E%3C/svg%3E") center / contain no-repeat; }
 .account-quota-credits-title { color: var(--lite-ink); font-size: 12px; }
-.account-quota-list-credit { display: inline-flex; align-items: baseline; gap: 14px; color: var(--lite-ink); font-size: 12px; white-space: nowrap; }
-.account-quota-list-credit::before { color: var(--lite-ink); content: "·"; font-weight: 700; }
-.account-quota-list-credit > span { font-weight: 500; }
-.account-quota-list-credit time { font-variant-numeric: tabular-nums; }
+.account-quota-credits-count { color: var(--lite-accent); font-size: 11px; font-weight: 700; }
+.account-quota-list-credit { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; padding: 3px 5px; border: 1px solid color-mix(in srgb, var(--lite-accent) 23%, transparent); border-radius: 999px; font-size: 11px; line-height: 1.25; white-space: nowrap; }
+.account-quota-credit-description { color: var(--lite-accent); font-size: 11px; font-weight: 700; }
+.account-quota-list-credit time { color: var(--lite-muted); font-variant-numeric: tabular-nums; }
+.account-quota-credit-description + time::before { margin-right: 4px; content: "|"; }
 .account-quota-list-credit-entries { display: contents; }
 .account-quota-list-credits-toggle { padding: 1px 4px; border: 0; border-radius: 4px; color: var(--lite-accent); background: transparent; font: inherit; line-height: inherit; white-space: nowrap; cursor: pointer; }
 .account-quota-list-credits-toggle:hover { background: var(--lite-accent-soft); }

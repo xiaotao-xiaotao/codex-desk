@@ -105,13 +105,10 @@
 :root .dashboard-page.accounts-page {
   background: radial-gradient(ellipse 55% 30% at 100% 110%, var(--dark-wave-color, color-mix(in srgb, var(--lite-accent) 7%, transparent)) 0 55%, transparent 56%);
 }
-.accounts-page .accounts-row,
 .account-quota-list-row {
   background-image: radial-gradient(ellipse var(--wave-size, 30% 130%) at var(--wave-position, 100% 120%), var(--dark-wave-color, color-mix(in srgb, var(--lite-accent) 13%, transparent)) 0 55%, transparent 56%) !important;
 }
-.accounts-page .accounts-row:nth-child(3n + 2),
 .account-quota-list-row:nth-child(3n + 2) { --wave-size: 25% 150%; --wave-position: 0% 120%; }
-.accounts-page .accounts-row:nth-child(3n),
 .account-quota-list-row:nth-child(3n) { --wave-size: 38% 110%; --wave-position: 80% 130%; }
 
 /* 设置弹窗也使用相同的留白和色阶，减少精简版里的视觉噪声。 */

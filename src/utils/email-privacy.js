@@ -1,6 +1,7 @@
 /** 统一脱敏邮箱；调用方应使用同样的展示值作为悬浮提示，避免泄露原文。 */
-export function displayEmail(value, hidden) {
-  if (!value || !hidden) return value;
+export function displayEmail(value, visibility) {
+  if (visibility === "hide") return "";
+  if (!value || visibility !== "mask") return value;
   const separator = value.lastIndexOf("@");
   if (separator <= 0) return "•".repeat(Math.max(1, value.length));
   const local = value.slice(0, separator);

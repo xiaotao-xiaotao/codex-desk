@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isPermissionGranted, requestPermission } from "@tauri-apps/plugin-notification";
-import { readStoredEnum, readStoredJson, writeStoredValue } from "../utils/browser-storage.js";
+import { readPreference, writePreference, readStoredJson, writeStoredValue } from "../utils/browser-storage.js";
 import { normalizeQuotaAlertThresholds } from "./settings-controller.js";
 
 const ALERT_SETTING_KEY = "codex-desk-quota-alerts";
@@ -14,7 +14,7 @@ const MAX_HISTORY_ENTRIES = 18;
  * 可能依次跨过 80%、90%、100%，每个阈值都应最多提醒一次；重置后则允许重新提醒。
  */
 export function createQuotaAlertController({ t, formatResetTime, setStatus, getThresholds, getAccountScope }) {
-  let enabled = readStoredEnum(ALERT_SETTING_KEY, ["enabled", "disabled"], "disabled") === "enabled";
+  let enabled = readPreference(ALERT_SETTING_KEY, "disabled") === "enabled";
   const storedHistory = readStoredJson(ALERT_HISTORY_KEY, []);
   let history = new Set(
     (Array.isArray(storedHistory) ? storedHistory : []).filter((key) => typeof key === "string"),
@@ -76,8 +76,9 @@ export function createQuotaAlertController({ t, formatResetTime, setStatus, getT
 
   async function toggle() {
     if (enabled) {
+      try { await writePreference(ALERT_SETTING_KEY, "disabled"); }
+      catch (error) { setStatus(String(error), "error"); return false; }
       enabled = false;
-      writeStoredValue(ALERT_SETTING_KEY, "disabled");
       return true;
     }
 
@@ -89,14 +90,15 @@ export function createQuotaAlertController({ t, formatResetTime, setStatus, getT
         setStatus(t("notificationDenied"), "error");
         return false;
       }
-      enabled = true;
-      writeStoredValue(ALERT_SETTING_KEY, "enabled");
-      return true;
     } catch (error) {
       console.error("请求通知权限失败", error);
       setStatus(t("notificationDenied"), "error");
       return false;
     }
+    try { await writePreference(ALERT_SETTING_KEY, "enabled"); }
+    catch (error) { setStatus(String(error), "error"); return false; }
+    enabled = true;
+    return true;
   }
 
   return {

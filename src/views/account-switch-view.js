@@ -17,7 +17,7 @@ const SUCCESS_NOTICE_DURATION_MS = 4000;
 const LOGIN_POLL_INTERVAL_MS = 1000;
 
 /** 只接收账户摘要；所有名称/邮箱通过 textContent 渲染，凭据不进入 DOM。 */
-export function createAccountSwitchView({ t, invoke, getHideEmails = () => false, onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
+export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => "show", onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
   const page = document.querySelector("#accounts-section");
   const navigation = document.querySelector("#nav-accounts");
   const newAccountBadge = navigation.querySelector(".accounts-new-badge");
@@ -36,8 +36,8 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
       <p class="accounts-intro"></p>
       <div class="accounts-feedback" role="status" hidden></div>
       <div class="accounts-list-pane">
-        <div class="accounts-current"><div><span class="accounts-current-caption"></span><strong class="accounts-current-name" hidden></strong><span class="accounts-current-email"></span></div><button class="accounts-button accounts-save" type="button">${icon("save")}<span></span></button></div>
-        <div class="accounts-list-heading"><h3></h3><span class="accounts-count"></span><button class="accounts-row-button accounts-reload" type="button">${icon("switch")}</button></div>
+        <button class="accounts-button accounts-save" type="button">${icon("save")}<span></span></button>
+        <button class="accounts-row-button accounts-reload" type="button">${icon("switch")}</button>
         <div class="accounts-list" aria-busy="false"></div>
         <div class="accounts-storage" hidden><p></p><button class="accounts-button accounts-enable" type="button"></button></div>
       </div>
@@ -64,28 +64,27 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
         <div class="accounts-editor-actions"><button class="cancel-button accounts-cancel" type="button"></button><button class="primary-action-button accounts-submit" type="submit"></button></div>
       </form>
     </div>
-    <footer class="accounts-footer"><span></span></footer>`;
+    <span class="accounts-footer accounts-hint" role="img" tabindex="0"><span class="visually-hidden"></span></span>`;
   document.body.append(dialog);
   // 列表常驻独立栏目，额度监控与账户管理共享入口但互不覆盖 DOM。
   const management = document.createElement("div");
   management.className = "accounts-management-panel";
-  management.innerHTML = `<header class="accounts-page-header"><div class="accounts-page-context"></div></header>`;
+  management.innerHTML = `<header class="accounts-page-header"><div class="accounts-page-context"><h3></h3><span class="accounts-count"></span></div></header>`;
   page.append(management);
   const pageHeader = management.querySelector(".accounts-page-header");
-  pageHeader.querySelector(".accounts-page-context").append(dialog.querySelector(".accounts-intro"), dialog.querySelector(".accounts-current"));
+  pageHeader.querySelector(".accounts-page-context").append(dialog.querySelector(".accounts-intro"));
   pageHeader.querySelector(".accounts-intro").hidden = true;
-  pageHeader.append(page.querySelector(".accounts-save"));
   const headerActions = document.createElement("div");
   headerActions.className = "accounts-header-actions";
   const loginButton = document.createElement("button");
   loginButton.type = "button";
   loginButton.className = "accounts-button accounts-login";
   loginButton.innerHTML = `${icon("login")}<span></span>`;
-  headerActions.append(page.querySelector(".accounts-save"), loginButton);
+  headerActions.append(dialog.querySelector(".accounts-reload"), dialog.querySelector(".accounts-save"), loginButton);
   pageHeader.append(headerActions);
   pageHeader.append(dialog.querySelector(".accounts-feedback"));
-  management.append(dialog.querySelector(".accounts-list-pane"), dialog.querySelector(".accounts-footer"));
-  management.querySelector(".accounts-list-heading h3").after(management.querySelector(".accounts-footer"));
+  management.append(dialog.querySelector(".accounts-list-pane"));
+  pageHeader.querySelector(".accounts-page-context").append(dialog.querySelector(".accounts-footer"));
   const guide = document.createElement("section");
   guide.className = "accounts-switch-guide";
   guide.innerHTML = `
@@ -100,7 +99,7 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
   flow.className = "accounts-flow";
   flow.setAttribute("aria-labelledby", "accounts-flow-title");
   flow.innerHTML = `
-    <summary class="accounts-flow-heading"><span id="accounts-flow-title" class="accounts-flow-kicker">${icon("switch")}<span data-account-flow-i18n="accountsFlowKicker"></span></span><span class="accounts-flow-local" data-account-flow-i18n="accountsFlowLocal"></span><span class="accounts-flow-toggle disclosure-chevron" aria-hidden="true"></span></summary>
+    <summary class="accounts-flow-heading"><span id="accounts-flow-title" class="accounts-flow-kicker">${icon("switch")}<span data-account-flow-i18n="accountsFlowKicker"></span><span class="accounts-hint accounts-flow-hint" role="img" tabindex="0"><span class="visually-hidden" data-account-flow-i18n="accountsFlowLocal"></span></span></span><span class="accounts-flow-toggle disclosure-chevron" aria-hidden="true"></span></summary>
     <div class="accounts-flow-body">
     <div class="accounts-flow-scene" aria-hidden="true">
       <div class="accounts-scene-line"></div>
@@ -121,6 +120,11 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
       <div class="accounts-flow-expanded"><p class="accounts-flow-read">${icon("switch")}<span data-account-flow-i18n="accountsFlowRead"></span></p><div class="accounts-flow-branches"><div><b class="accounts-flow-marker">+1</b><strong data-account-flow-i18n="accountsFlowNew"></strong><p data-account-flow-i18n="accountsFlowNewHint"></p></div><div><b class="accounts-flow-marker accounts-flow-dot" aria-hidden="true"></b><strong data-account-flow-i18n="accountsFlowChanged"></strong><p data-account-flow-i18n="accountsFlowChangedHint"></p></div></div><p class="accounts-flow-note" data-account-flow-i18n="accountsFlowNote"></p></div>
     </details></div>`;
   management.append(flow);
+  const flowHint = flow.querySelector(".accounts-flow-hint");
+  flowHint.addEventListener("click", (event) => event.stopPropagation());
+  flowHint.addEventListener("keydown", (event) => {
+    if (event.key === " " || event.key === "Enter") event.preventDefault();
+  });
   // 账户管理保留 master 分支的原始流程图，紧凑说明只作为内部兼容节点，不重复展示。
   guide.remove();
   const dialogFeedback = document.createElement("div");
@@ -158,7 +162,6 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
     newAccountBadge.title = hint;
     navigation.title = unsaved || changed ? `${t("navAccounts")} — ${hint}` : t("navAccounts");
     navigation.setAttribute("aria-label", navigation.title);
-    find(".accounts-current-caption").textContent = t(unsaved ? "accountsUnsavedCaption" : changed ? "accountsCredentialsChangedCaption" : "accountsCurrentCaption");
     find(".accounts-save span").textContent = t(changed ? "accountsUpdateSave" : "accountsSave");
   }
 
@@ -270,7 +273,7 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
     }
     if (account) {
       find(".accounts-target strong").textContent = account.label;
-      find(".accounts-target div > span").textContent = displayEmail(account.email, getHideEmails()) ?? t("accountsEmailUnknown");
+      find(".accounts-target div > span").textContent = displayEmail(account.email, getEmailVisibility()) ?? t("accountsEmailUnknown");
       find(".accounts-target .accounts-avatar").textContent = [...account.label][0]?.toUpperCase() ?? "C";
     }
     const submit = find(".accounts-submit");
@@ -297,10 +300,6 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
     flow.querySelector(".accounts-flow-current-label").textContent = currentLabel;
     flow.querySelector(".accounts-flow-current-label").title = currentLabel;
     flow.querySelector(".accounts-flow-saved-count").textContent = t("accountsCount", { count: snapshot?.accounts.length ?? 0 });
-    const currentName = find(".accounts-current-name");
-    currentName.hidden = loading || !selectedLabel;
-    currentName.textContent = currentName.title = loading ? "" : selectedLabel ?? "";
-    find(".accounts-current-email").textContent = loading ? t("accountsLoading") : displayEmail(snapshot?.currentEmail, getHideEmails()) ?? t("accountsCurrentUnknown");
     find(".accounts-save").disabled = busy || loading || !snapshot?.canSaveCurrent;
     loginButton.disabled = busy || loading || Boolean(loginSession);
     find(".accounts-reload").disabled = busy || loading;
@@ -325,19 +324,18 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
       row.querySelector(".accounts-avatar").textContent = [...account.label][0]?.toUpperCase() ?? "C";
       row.querySelector("strong").textContent = account.label;
       row.querySelector("strong").title = account.label;
-      row.querySelector(".accounts-row-email").textContent = displayEmail(account.email, getHideEmails()) ?? t("accountsEmailUnknown");
-      row.querySelector(".accounts-row-email").title = getHideEmails() ? "" : account.email ?? "";
+      row.querySelector(".accounts-row-email").textContent = displayEmail(account.email, getEmailVisibility()) ?? t("accountsEmailUnknown");
+      row.querySelector(".accounts-row-email").title = getEmailVisibility() === "show" ? account.email ?? "" : "";
       const badge = row.querySelector(".accounts-selected-badge");
       badge.hidden = !account.selected;
-      badge.textContent = "";
-      badge.setAttribute("role", "img");
-      badge.setAttribute("aria-label", t("accountsSelected"));
+      badge.textContent = t("accountsSelected");
       badge.title = t("accountsSelected");
       const actions = row.querySelector(".accounts-row-actions");
       const switchButton = document.createElement("button");
       switchButton.type = "button";
       switchButton.className = "accounts-button accounts-row-switch";
-      switchButton.textContent = t(account.selected ? "accountsReconnect" : "accountsSwitch");
+      switchButton.innerHTML = `${icon("switch")}<span></span>`;
+      switchButton.querySelector("span").textContent = t(account.selected ? "accountsReconnect" : "accountsSwitch");
       switchButton.disabled = busy || snapshot.storageMode !== "file";
       switchButton.addEventListener("click", () => showEditor("switch", account));
       actions.append(switchButton, button("accountsRename", "edit", () => showEditor("rename", account)), button("accountsRemove", "remove", () => showEditor("remove", account), "accounts-row-remove"));
@@ -504,17 +502,20 @@ export function createAccountSwitchView({ t, invoke, getHideEmails = () => false
       element.textContent = t(element.dataset.accountFlowI18n);
       if (element.classList.contains("accounts-flow-note")) element.title = element.textContent;
     });
+    flowHint.setAttribute("aria-label", t("accountsFlowLocal"));
+    flowHint.dataset.tooltip = t("accountsFlowLocal");
     triggers.forEach((button) => { button.querySelector("span").textContent = t("accountsManage"); });
     find(".accounts-intro").textContent = t("accountsIntro");
-    find(".accounts-current-caption").textContent = t("accountsCurrentCaption");
     find(".accounts-save span").textContent = t("accountsSave");
     loginButton.querySelector("span").textContent = t("accountsLoginTitle");
     find(".accounts-login-methods legend").textContent = t("accountsLoginMethodLabel");
     find('[data-login-method="browser"]').textContent = t("accountsLoginMethodBrowser");
     find('[data-login-method="device"]').textContent = t("accountsLoginMethodDevice");
-    find(".accounts-list-heading h3").textContent = t("accountsListTitle");
+    find(".accounts-page-context h3").textContent = t("accountsListTitle");
     find(".accounts-reload").title = find(".accounts-reload").ariaLabel = t("refresh");
     find(".accounts-footer span").textContent = t("accountsLocalHint");
+    find(".accounts-footer").setAttribute("aria-label", t("accountsLocalHint"));
+    find(".accounts-footer").dataset.tooltip = t("accountsLocalHint");
     find(".accounts-storage p").textContent = t("accountsStorageHint");
     guide.querySelector(".accounts-switch-guide-kicker").textContent = t("accountsSwitchGuideKicker");
     guide.querySelector("h3").textContent = t("accountsSwitchGuideTitle");
