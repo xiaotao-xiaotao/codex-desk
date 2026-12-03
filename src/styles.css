@@ -45,12 +45,12 @@
 }
 
 :is(.account-quota-window, .quota-orb) { --quota-color: var(--lite-accent); }
-:is(.account-quota-window, .quota-orb)[data-alert-level="1"] { --quota-color: #986000; }
-:is(.account-quota-window, .quota-orb)[data-alert-level="2"] { --quota-color: #b94e00; }
-:is(.account-quota-window, .quota-orb)[data-alert-level="3"] { --quota-color: #cf1322; }
-:root[data-theme="dark"] :is(.account-quota-window, .quota-orb)[data-alert-level="1"] { --quota-color: #ffc069; }
-:root[data-theme="dark"] :is(.account-quota-window, .quota-orb)[data-alert-level="2"] { --quota-color: #ff9c6e; }
-:root[data-theme="dark"] :is(.account-quota-window, .quota-orb)[data-alert-level="3"] { --quota-color: #ff7875; }
+:is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="1"] { --quota-color: var(--alert-color-1, #986000); }
+:is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="2"] { --quota-color: var(--alert-color-2, #b94e00); }
+:is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="3"] { --quota-color: var(--alert-color-3, #cf1322); }
+:root[data-theme="dark"] :is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="1"] { --quota-color: var(--alert-color-1, #ffc069); }
+:root[data-theme="dark"] :is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="2"] { --quota-color: var(--alert-color-2, #ff9c6e); }
+:root[data-theme="dark"] :is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="3"] { --quota-color: var(--alert-color-3, #ff7875); }
 
 .panel-header {
   min-height: 54px;
@@ -113,12 +113,14 @@
 
 /* 设置弹窗也使用相同的留白和色阶，减少精简版里的视觉噪声。 */
 .settings-dialog { border: 0; border-radius: 20px; background: var(--lite-surface); box-shadow: 0 24px 80px rgba(27, 55, 89, .2); }
-.settings-header { min-height: 62px; padding: 16px 22px; border-bottom-color: var(--lite-border); }
+.settings-header { min-height: 44px; padding: 6px 22px; border-bottom-color: var(--lite-border); }
 .settings-tabs { gap: 6px; padding: 14px 10px; background: var(--lite-ground); }
 .settings-tab { padding: 11px 14px; border-radius: 10px; color: var(--lite-muted); }
 .settings-tab:hover, .settings-tab[aria-selected="true"] { color: var(--lite-accent); background: var(--lite-accent-soft); }
 .settings-body { padding: 24px; }
 .settings-group { padding: 18px; border: 0; border-radius: 14px; background: var(--lite-ground); }
+.settings-refresh-select { appearance: none; padding-inline-end: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23647890' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10 7 5 5-5 5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; }
+.settings-refresh-select:open { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23647890' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); }
 
 .dashboard-layout.is-sidebar-collapsed { grid-template-columns: 72px minmax(0, 1fr); }
 .panel:has(.is-sidebar-collapsed) { --dashboard-sidebar-width: 72px; }

@@ -1,5 +1,6 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
 import { displayEmail } from "../utils/email-privacy.js";
+import { populateBrowserOptions, chooseBrowserOption } from "../utils/browser-options.js";
 
 const ICONS = {
   switch: '<path d="M4 8h15l-3-3M20 16H5l3 3"/>',
@@ -17,7 +18,7 @@ const SUCCESS_NOTICE_DURATION_MS = 4000;
 const LOGIN_POLL_INTERVAL_MS = 1000;
 
 /** 只接收账户摘要；所有名称/邮箱通过 textContent 渲染，凭据不进入 DOM。 */
-export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => "show", onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
+export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
   const page = document.querySelector("#accounts-section");
   const navigation = document.querySelector("#nav-accounts");
   const newAccountBadge = navigation.querySelector(".accounts-new-badge");
@@ -44,11 +45,11 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
       <form class="accounts-editor" hidden>
         <button class="accounts-back" type="button">${icon("back")}<span></span></button>
         <h3 id="accounts-editor-title" class="accounts-editor-title"></h3><p class="accounts-editor-description"></p>
-        <fieldset class="accounts-login-methods" hidden>
-          <legend></legend>
+        <div class="accounts-login-methods" role="radiogroup" aria-labelledby="accounts-login-method-label" hidden>
+          <span id="accounts-login-method-label"></span>
           <label><input type="radio" name="accounts-login-method" value="browser" checked /><span data-login-method="browser"></span></label>
           <label><input type="radio" name="accounts-login-method" value="device" /><span data-login-method="device"></span></label>
-        </fieldset>
+        </div>
         <div class="accounts-name-field">
           <label class="accounts-name-label" for="accounts-name"></label>
           <input id="accounts-name" class="accounts-name-input" maxlength="48" autocomplete="off" required />
@@ -61,7 +62,7 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
         </section>
         <div class="accounts-target" hidden><span class="accounts-avatar"></span><div><strong></strong><span></span></div></div>
         <div class="accounts-switch-progress" hidden><span role="status"></span><progress max="3" value="0"></progress></div>
-        <div class="accounts-editor-actions"><button class="cancel-button accounts-cancel" type="button"></button><button class="primary-action-button accounts-submit" type="submit"></button></div>
+        <div class="accounts-editor-actions"><button class="cancel-button accounts-cancel" type="button"></button><span class="accounts-submit-group"><button class="primary-action-button accounts-submit" type="submit"></button><span class="accounts-browser-picker" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5" /></svg><select class="accounts-login-browser-select"></select></span></span></div>
       </form>
     </div>
     <span class="accounts-footer accounts-hint" role="img" tabindex="0"><span class="visually-hidden"></span></span>`;
@@ -85,16 +86,6 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
   pageHeader.append(dialog.querySelector(".accounts-feedback"));
   management.append(dialog.querySelector(".accounts-list-pane"));
   pageHeader.querySelector(".accounts-page-context").append(dialog.querySelector(".accounts-footer"));
-  const guide = document.createElement("section");
-  guide.className = "accounts-switch-guide";
-  guide.innerHTML = `
-    <div class="accounts-switch-guide-heading"><div><span class="accounts-switch-guide-kicker"></span><h3></h3></div><p></p></div>
-    <ol class="accounts-switch-guide-steps">
-      <li><b>1</b><div><strong></strong><span></span></div></li>
-      <li><b>2</b><div><strong></strong><span></span></div></li>
-      <li><b>3</b><div><strong></strong><span></span></div></li>
-    </ol>`;
-  management.append(guide);
   const flow = document.createElement("details");
   flow.className = "accounts-flow";
   flow.setAttribute("aria-labelledby", "accounts-flow-title");
@@ -125,8 +116,6 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
   flowHint.addEventListener("keydown", (event) => {
     if (event.key === " " || event.key === "Enter") event.preventDefault();
   });
-  // 账户管理保留 master 分支的原始流程图，紧凑说明只作为内部兼容节点，不重复展示。
-  guide.remove();
   const dialogFeedback = document.createElement("div");
   dialogFeedback.className = "accounts-feedback";
   dialogFeedback.setAttribute("role", "status");
@@ -150,6 +139,7 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
   let checking = false;
   let loginSession = null;
   let loginTimer = null;
+  let selectedBrowser = "";
   let switchStep = 0;
 
   function renderAccountHint() {
@@ -211,7 +201,7 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     busy = value;
     if (value) requestVersion += 1;
     dialog.setAttribute("aria-busy", String(value));
-    dialog.querySelectorAll("button, input").forEach((element) => { element.disabled = value; });
+    dialog.querySelectorAll("button, input, select").forEach((element) => { element.disabled = value; });
     page.querySelectorAll("button").forEach((element) => { element.disabled = value; });
     if (!value) renderList();
     renderEditor();
@@ -220,7 +210,15 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
   function showEditor(kind, account = null) {
     if (busy || loading || dialog.open) return;
     action = { kind, account };
-    if (kind === "login") find('[name="accounts-login-method"][value="browser"]').checked = true;
+    if (kind === "login") {
+      find('[name="accounts-login-method"][value="browser"]').checked = true;
+      selectedBrowser = getBrowserPath();
+      const select = find(".accounts-login-browser-select");
+      select.disabled = true;
+      void populateBrowserOptions(select, invoke, t, selectedBrowser)
+        .catch((error) => setFeedback("accountsFailed", { error: String(error) }, "error"))
+        .finally(() => { select.disabled = false; if (action?.kind === "login") renderEditor(); });
+    }
     returnFocus = document.activeElement;
     editor.hidden = false;
     setFeedback(null);
@@ -278,9 +276,16 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     }
     const submit = find(".accounts-submit");
     submit.hidden = kind === "login" && Boolean(loginSession);
+    find(".accounts-browser-picker").hidden = kind !== "login" || Boolean(loginSession);
+    find(".accounts-login-browser-select").setAttribute("aria-label", t("browserSelectLabel"));
     find(".accounts-login-panel").hidden = kind !== "login";
     if (kind === "login") renderLogin();
     submit.textContent = t(busy ? "accountsWorking" : kind === "login" && selectedLoginMethod() === "device" ? "accountsLoginDeviceConfirm" : `accounts${kind[0].toUpperCase() + kind.slice(1)}Confirm`);
+    if (kind === "login" && !busy && !loginSession) {
+      const option = find(".accounts-login-browser-select").selectedOptions[0];
+      const name = selectedBrowser ? (option?.textContent || selectedBrowser.split(/[\\/]/).pop()).replace(/^Google Chrome$/, "Chrome").replace(/^Microsoft Edge$/, "Edge") : t("browserSystemDefault");
+      submit.textContent = t(selectedLoginMethod() === "device" ? "accountsDeviceWithBrowser" : "accountsAuthorizeWithBrowser", { browser: name });
+    }
   }
 
   function button(labelKey, iconName, handler, className = "") {
@@ -370,7 +375,8 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     let changed = false;
     try {
       if (kind === "login") {
-        loginSession = await invoke("start_account_login", { label, method: selectedLoginMethod() });
+        const { browserAuthUrl, deviceAuthUrl } = getAuthUrls();
+        loginSession = await invoke("start_account_login", { label, method: selectedLoginMethod(), browserPath: selectedBrowser, browserAuthUrl, deviceAuthUrl });
         scheduleLoginPoll();
       } else if (kind === "switch") {
         await onBeforeSwitch();
@@ -508,7 +514,7 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     find(".accounts-intro").textContent = t("accountsIntro");
     find(".accounts-save span").textContent = t("accountsSave");
     loginButton.querySelector("span").textContent = t("accountsLoginTitle");
-    find(".accounts-login-methods legend").textContent = t("accountsLoginMethodLabel");
+    find("#accounts-login-method-label").textContent = t("accountsLoginMethodLabel");
     find('[data-login-method="browser"]').textContent = t("accountsLoginMethodBrowser");
     find('[data-login-method="device"]').textContent = t("accountsLoginMethodDevice");
     find(".accounts-page-context h3").textContent = t("accountsListTitle");
@@ -517,18 +523,6 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     find(".accounts-footer").setAttribute("aria-label", t("accountsLocalHint"));
     find(".accounts-footer").dataset.tooltip = t("accountsLocalHint");
     find(".accounts-storage p").textContent = t("accountsStorageHint");
-    guide.querySelector(".accounts-switch-guide-kicker").textContent = t("accountsSwitchGuideKicker");
-    guide.querySelector("h3").textContent = t("accountsSwitchGuideTitle");
-    guide.querySelector(".accounts-switch-guide-heading p").textContent = t("accountsSwitchGuideHint");
-    const guideSteps = [
-      ["accountsSwitchGuideStepOne", "accountsSwitchGuideStepOneHint"],
-      ["accountsSwitchGuideStepTwo", "accountsSwitchGuideStepTwoHint"],
-      ["accountsSwitchGuideStepThree", "accountsSwitchGuideStepThreeHint"],
-    ];
-    guide.querySelectorAll("li").forEach((item, index) => {
-      item.querySelector("strong").textContent = t(guideSteps[index][0]);
-      item.querySelector("span").textContent = t(guideSteps[index][1]);
-    });
     find(".accounts-enable").textContent = t("accountsEnable");
     find(".accounts-name-label").textContent = t("accountsNameLabel");
     input.placeholder = t("accountsNamePlaceholder");
@@ -570,6 +564,13 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     finally { browser.disabled = false; }
   });
   find(".accounts-login-methods").addEventListener("change", () => { setFeedback(null); renderEditor(); });
+  find(".accounts-login-browser-select").addEventListener("change", async (event) => {
+    const select = event.currentTarget;
+    select.disabled = true;
+    try { selectedBrowser = await chooseBrowserOption(select, invoke, t, selectedBrowser); }
+    catch (error) { select.value = selectedBrowser; setFeedback("accountsFailed", { error: String(error) }, "error"); }
+    finally { select.disabled = false; if (action?.kind === "login") renderEditor(); }
+  });
   find(".accounts-device-copy").addEventListener("click", async () => {
     if (!loginSession?.userCode || busy) return;
     const sessionId = loginSession.sessionId;

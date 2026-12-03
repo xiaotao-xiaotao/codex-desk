@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 const CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
-const AUTHORIZE_URL: &str = "https://auth.openai.com/oauth/authorize";
+pub const AUTHORIZE_URL: &str = "https://auth.openai.com/oauth/authorize";
 pub(crate) const TOKEN_URL: &str = "https://auth.openai.com/oauth/token";
 const DEVICE_CODE_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/usercode";
 const DEVICE_POLL_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/token";
@@ -41,10 +41,11 @@ fn challenge(verifier: &str) -> String {
 }
 
 impl BrowserAuthorization {
-    pub fn new() -> Result<Self, String> {
+    pub fn new(authorize_url: &str) -> Result<Self, String> {
         let verifier = random_secret()?;
         let state = random_secret()?;
-        let mut url = tauri::Url::parse(AUTHORIZE_URL).map_err(|_| "授权端点配置无效")?;
+        if !valid_authorization_url(authorize_url, "/oauth/authorize") { return Err("浏览器授权地址无效".into()); }
+        let mut url = tauri::Url::parse(authorize_url).map_err(|_| "授权端点配置无效")?;
         url.query_pairs_mut().extend_pairs([
             ("response_type", "code"),
             ("client_id", CLIENT_ID),
@@ -64,6 +65,15 @@ impl BrowserAuthorization {
     pub async fn complete(&self, client: &Client, code: &str) -> Result<Value, String> {
         exchange_code(client, code, &self.verifier, BROWSER_REDIRECT_URI).await
     }
+}
+
+pub fn valid_authorization_url(raw: &str, expected_path: &str) -> bool {
+    tauri::Url::parse(raw).is_ok_and(|url| {
+        url.scheme() == "https" && url.host_str() == Some("auth.openai.com")
+            && url.username().is_empty() && url.password().is_none() && url.port().is_none()
+            && url.path() == expected_path && url.fragment().is_none()
+            && url.query_pairs().all(|(key, _)| key == "ui_locales")
+    })
 }
 
 pub struct DeviceAuthorization {
@@ -262,8 +272,8 @@ mod tests {
             challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
         );
-        let first = BrowserAuthorization::new().unwrap();
-        let next = BrowserAuthorization::new().unwrap();
+        let first = BrowserAuthorization::new(AUTHORIZE_URL).unwrap();
+        let next = BrowserAuthorization::new(AUTHORIZE_URL).unwrap();
         assert_ne!(first.state, next.state);
         assert_ne!(first.verifier, next.verifier);
         let url = tauri::Url::parse(&first.url).unwrap();
@@ -271,6 +281,18 @@ mod tests {
         assert!(url
             .query_pairs()
             .any(|(key, value)| key == "code_challenge_method" && value == "S256"));
+    }
+
+    #[test]
+    fn configured_auth_urls_keep_official_endpoints_and_protect_oauth_parameters() {
+        assert!(valid_authorization_url("https://auth.openai.com/oauth/authorize?ui_locales=zh-CN", "/oauth/authorize"));
+        assert!(valid_authorization_url(DEVICE_VERIFICATION_URL, "/codex/device"));
+        for url in ["https://example.com/oauth/authorize", "https://auth.openai.com/oauth/authorize?redirect_uri=https://example.com", "https://auth.openai.com/oauth/authorize#fragment"] {
+            assert!(!valid_authorization_url(url, "/oauth/authorize"));
+        }
+        let authorization = BrowserAuthorization::new("https://auth.openai.com/oauth/authorize?ui_locales=zh-CN").unwrap();
+        assert!(authorization.url.contains("ui_locales=zh-CN"));
+        assert!(authorization.url.contains("code_challenge="));
     }
 
     #[test]

@@ -125,12 +125,22 @@ test("启动或刷新时所有账户都失败，显示统一错误状态并在�
   assert.equal(state.available, false);
 });
 
-test("未添加账户时保留登录引导", async (context) => {
+test("无账户时停止自动刷新，添加账户后恢复", async (context) => {
   context.mock.method(console, "error", () => {});
-  const { controller, state } = setup(() => []);
+  let snapshots = [];
+  const { controller, state, status } = setup(() => snapshots);
   await controller.refreshQuota();
   assert.equal(state.available, true);
   assert.deepEqual(state.snapshots, []);
+  assert.equal(state.error, null);
+  assert.notEqual(status.dataset.kind, "warning");
+  assert.equal(controller.getNextAutoRefreshDelayMs(), null);
+  controller.resetAutoRefreshSchedule();
+  assert.equal(controller.getNextAutoRefreshDelayMs(), null);
+  snapshots = [current()];
+  await controller.refreshQuota();
+  assert.equal(controller.getLatestQuota(), snapshots[0]);
+  assert.ok(controller.getNextAutoRefreshDelayMs() > 0);
 });
 
 test("重叠刷新只发一次请求，账户切换前的旧结果不会覆盖新账户", async () => {

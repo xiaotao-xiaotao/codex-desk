@@ -1,8 +1,9 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
+import { populateBrowserOptions, chooseBrowserOption } from "../utils/browser-options.js";
 
 const SAVE_SUCCESS_DURATION_MS = 3_000;
 
-export function createSettingsDialogView({ t, getSettings, onSave, onReadStoragePath }) {
+export function createSettingsDialogView({ t, invoke, getSettings, onSave, onReadStoragePath }) {
   const openButton = document.querySelector("#settings-button");
   const dialog = document.querySelector("#settings-dialog");
   const closeButton = document.querySelector("#settings-close");
@@ -32,14 +33,25 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
   const proxyError = document.querySelector("#settings-proxy-error");
   const refreshInterval = document.querySelector("#settings-refresh-interval");
   const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
+  const subscriptionExpiryDays = document.querySelector("#settings-subscription-expiry-days");
   const resetPageUrl = document.querySelector("#settings-reset-page-url");
   const resetNewsUrl = document.querySelector("#settings-reset-news-url");
+  const browserAuthUrl = document.querySelector("#settings-browser-auth-url");
+  const deviceAuthUrl = document.querySelector("#settings-device-auth-url");
+  const browserSelect = document.querySelector("#settings-browser");
+  let selectedBrowser = "";
   const emailVisibilityOptions = [...document.querySelectorAll('input[name="emailVisibility"]')];
   const thresholdInputs = [
     document.querySelector("#settings-quota-threshold-1"),
     document.querySelector("#settings-quota-threshold-2"),
     document.querySelector("#settings-quota-threshold-3"),
   ];
+  const colorInputs = [...dialog.querySelectorAll(".settings-threshold-color")];
+  let initialColors = [];
+  const expiryColorInputs = [document.querySelector("#settings-credit-expiry-color"), document.querySelector("#settings-subscription-expiry-color")];
+  let initialExpiryColors = [];
+  const alertButtonColor = document.querySelector("#settings-alert-button-color");
+  let initialAlertButtonColor = "";
   const cancelButton = document.querySelector("#settings-cancel");
   const saveButton = document.querySelector("#settings-save");
   const status = document.querySelector("#settings-status");
@@ -165,12 +177,27 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     renderProxyMode();
     refreshInterval.value = String(settings.refreshIntervalSeconds);
     creditExpiryDays.value = String(settings.creditExpiryDays);
+    subscriptionExpiryDays.value = String(settings.subscriptionExpiryDays);
     resetPageUrl.value = settings.resetPageUrl;
     resetNewsUrl.value = settings.resetNewsUrl;
+    browserAuthUrl.value = settings.browserAuthUrl;
+    deviceAuthUrl.value = settings.deviceAuthUrl;
+    selectedBrowser = settings.browserPath;
     emailVisibilityOptions.forEach((input) => { input.checked = input.value === settings.emailVisibility; });
     thresholdInputs.forEach((input, index) => {
       input.value = String(settings.quotaAlertThresholds[index]);
     });
+    colorInputs.forEach((input) => { input.value = getComputedStyle(input).getPropertyValue("--quota-color").trim(); });
+    initialColors = colorInputs.map((input) => input.value);
+    expiryColorInputs.forEach((input) => { input.value = getComputedStyle(input).getPropertyValue("--expiry-color").trim(); });
+    initialExpiryColors = expiryColorInputs.map((input) => input.value);
+    alertButtonColor.value = getComputedStyle(alertButtonColor).getPropertyValue("--button-color").trim();
+    initialAlertButtonColor = alertButtonColor.value;
+    alertButtonColor.dispatchEvent(new Event("input"));
+    colorInputs.forEach((input) => input.dispatchEvent(new Event("input")));
+    expiryColorInputs.forEach((input) => input.dispatchEvent(new Event("input")));
+    thresholdInputs.forEach((input) => input.dispatchEvent(new Event("input")));
+    [creditExpiryDays, subscriptionExpiryDays].forEach((input) => input.dispatchEvent(new Event("input")));
     showStatus();
   }
 
@@ -205,6 +232,11 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
 
   function open() {
     fillForm();
+    browserSelect.disabled = true;
+    saveButton.disabled = true;
+    void populateBrowserOptions(browserSelect, invoke, t, selectedBrowser)
+      .catch((error) => showStatus(t("settingsSaveFailed", { error: String(error) }), "error"))
+      .finally(() => { browserSelect.disabled = false; saveButton.disabled = false; });
     void readStoragePath();
     if (!dialog.open) dialog.showModal();
     selectTab(activeTab);
@@ -213,7 +245,6 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
 
   function updateLanguage() {
     document.querySelector("#settings-email-label").textContent = t("settingsEmailVisibility");
-    document.querySelector("#settings-email-hint").textContent = t("settingsEmailVisibilityHint");
     document.querySelector("#settings-email-show").textContent = t("settingsEmailShow");
     document.querySelector("#settings-email-mask").textContent = t("settingsEmailMask");
     document.querySelector("#settings-email-hide").textContent = t("settingsEmailHide");
@@ -228,10 +259,12 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     document.querySelector("#settings-refresh-label").textContent = t("settingsRefreshInterval");
     document.querySelector("#settings-refresh-hint").textContent = t("settingsRefreshIntervalHint");
     document.querySelector("#settings-quota-thresholds-label").textContent = t("settingsQuotaAlertThresholds");
-    document.querySelector("#settings-quota-thresholds-hint").textContent = t("settingsQuotaAlertThresholdsHint");
+    document.querySelector("#settings-quota-thresholds-hint").textContent = `（${t("settingsQuotaAlertThresholdsHint")}）`;
     document.querySelector("#settings-quota-threshold-low").textContent = t("settingsQuotaAlertThresholdLow");
     document.querySelector("#settings-quota-threshold-medium").textContent = t("settingsQuotaAlertThresholdMedium");
     document.querySelector("#settings-quota-threshold-high").textContent = t("settingsQuotaAlertThresholdHigh");
+    colorInputs.forEach((input, index) => { input.ariaLabel = t("settingsQuotaAlertColor", { level: t(["settingsQuotaAlertThresholdLow", "settingsQuotaAlertThresholdMedium", "settingsQuotaAlertThresholdHigh"][index]) }); });
+    expiryColorInputs.forEach((input, index) => { input.ariaLabel = t("settingsQuotaAlertColor", { level: t(["settingsCreditExpiryDays", "settingsSubscriptionExpiryDays"][index]) }); });
     cancelButton.textContent = t("settingsCancel");
     saveButton.textContent = t("settingsSave");
     renderIntervalOptions();
@@ -239,9 +272,21 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
   }
 
   openButton.addEventListener("click", open);
-  creditExpiryDays.addEventListener("input", () => {
-    if (Number(creditExpiryDays.value) > 7) creditExpiryDays.value = "7";
+  alertButtonColor.addEventListener("input", () => alertButtonColor.closest(".settings-alert-button-preview").style.setProperty("--preview-color", alertButtonColor.value));
+  browserSelect.addEventListener("change", async () => {
+    browserSelect.disabled = true;
+    saveButton.disabled = true;
+    try { selectedBrowser = await chooseBrowserOption(browserSelect, invoke, t, selectedBrowser); }
+    catch (error) { browserSelect.value = selectedBrowser; showStatus(t("settingsSaveFailed", { error: String(error) }), "error"); }
+    finally { browserSelect.disabled = false; saveButton.disabled = false; }
   });
+  colorInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-threshold-item").style.setProperty("--preview-color", input.value)));
+  expiryColorInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-expiry-control").style.setProperty("--preview-color", input.value)));
+  thresholdInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-threshold-item").style.setProperty("--threshold-progress", `${Math.min(100, Math.max(0, Number(input.value) || 0))}%`)));
+  [creditExpiryDays, subscriptionExpiryDays].forEach((input) => input.addEventListener("input", () => {
+    if (Number(input.value) > 7) input.value = "7";
+    input.closest(".settings-expiry-control").style.setProperty("--expiry-progress", `${Math.min(7, Math.max(0, Number(input.value) || 0)) / 7 * 100}%`);
+  }));
   proxyModes.forEach((input) => input.addEventListener("change", renderProxyMode));
   proxyUrl.addEventListener("input", () => {
     proxyError.hidden = true;
@@ -279,10 +324,12 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
       focusField(thresholdInputs.find((input) => !input.checkValidity()) ?? thresholdInputs[0]);
       return;
     }
-    if (!creditExpiryDays.checkValidity()) {
-      showStatus(t("settingsCreditExpiryDaysInvalid"), "error");
-      focusField(creditExpiryDays);
-      return;
+    for (const input of [creditExpiryDays, subscriptionExpiryDays]) {
+      if (!input.checkValidity()) {
+        showStatus(t("settingsCreditExpiryDaysInvalid"), "error");
+        focusField(input);
+        return;
+      }
     }
     for (const input of [resetPageUrl, resetNewsUrl]) {
       const value = input.value.trim();
@@ -291,6 +338,16 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
         if (url && (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password)) throw new Error();
       } catch {
         showStatus(t("settingsLinksInvalid"), "error");
+        focusField(input);
+        return;
+      }
+    }
+    for (const [input, path] of [[browserAuthUrl, "/oauth/authorize"], [deviceAuthUrl, "/codex/device"]]) {
+      try {
+        const url = new URL(input.value.trim());
+        if (url.protocol !== "https:" || url.hostname !== "auth.openai.com" || url.port || url.username || url.password || url.pathname !== path || url.hash || [...url.searchParams.keys()].some((key) => key !== "ui_locales")) throw new Error();
+      } catch {
+        showStatus(t("settingsAuthUrlInvalid"), "error");
         focusField(input);
         return;
       }
@@ -304,9 +361,17 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
         proxyUrl: proxyUrl.value.trim(),
         refreshIntervalSeconds: Number(refreshInterval.value),
         quotaAlertThresholds,
+        quotaAlertColors: colorInputs.map((input, index) => input.value === initialColors[index] ? getSettings().quotaAlertColors[index] : input.value),
+        quotaAlertButtonColor: alertButtonColor.value === initialAlertButtonColor ? getSettings().quotaAlertButtonColor : alertButtonColor.value,
         creditExpiryDays: Number(creditExpiryDays.value),
+        subscriptionExpiryDays: Number(subscriptionExpiryDays.value),
+        creditExpiryColor: expiryColorInputs[0].value === initialExpiryColors[0] ? getSettings().creditExpiryColor : expiryColorInputs[0].value,
+        subscriptionExpiryColor: expiryColorInputs[1].value === initialExpiryColors[1] ? getSettings().subscriptionExpiryColor : expiryColorInputs[1].value,
+        browserPath: selectedBrowser,
         resetPageUrl: resetPageUrl.value.trim(),
         resetNewsUrl: resetNewsUrl.value.trim(),
+        browserAuthUrl: browserAuthUrl.value.trim(),
+        deviceAuthUrl: deviceAuthUrl.value.trim(),
       });
       showStatus(t("settingsSaved"), "success");
     } catch (error) {

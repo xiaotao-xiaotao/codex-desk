@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>Codex 桌面控制台</title>
+    <title>Codex 额度助手</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
@@ -24,7 +24,7 @@
         <header class="panel-header">
           <div>
             <div class="title-row">
-              <h1 data-i18n="appTitle">Codex 桌面控制台</h1>
+              <h1 data-i18n="appTitle">Codex 额度助手</h1>
               <p class="eyebrow"><span class="status-dot"></span><span data-i18n="secureAccess">本机安全访问</span></p>
             </div>
           </div>
@@ -151,40 +151,55 @@
             </section>
           </section>
           <section id="settings-panel-alerts" class="settings-panel" data-settings-category="alerts" data-settings-label="settingsAlertsTab" role="tabpanel" hidden>
-            <section class="settings-group">
-              <span id="settings-quota-thresholds-label" class="settings-group-label">额度提醒阈值</span>
-              <p id="settings-quota-thresholds-hint" class="settings-hint">固定三个提醒档次，数值需依次递增。</p>
+            <section class="settings-group settings-alerts-group">
+              <div><span id="settings-quota-thresholds-label" class="settings-group-label">额度提醒阈值</span> <span id="settings-quota-thresholds-hint" class="settings-hint">（固定三个提醒档次，数值需依次递增。）</span></div>
               <div class="settings-threshold-grid" role="group" aria-labelledby="settings-quota-thresholds-label" aria-describedby="settings-quota-thresholds-hint settings-status">
-                <label class="settings-threshold-item" for="settings-quota-threshold-1">
-                  <span id="settings-quota-threshold-low">第一档</span>
+                <div class="settings-threshold-item">
+                  <span class="settings-threshold-heading"><label id="settings-quota-threshold-low" for="settings-quota-threshold-1">第一档</label><input id="settings-quota-color-1" class="settings-threshold-color" data-alert-level="1" type="color" value="#986000" aria-label="第一档颜色" /></span>
                   <span class="settings-threshold-input">
                     <input id="settings-quota-threshold-1" type="number" min="1" max="100" step="1" value="80" required />
                     <span aria-hidden="true">%</span>
                   </span>
-                </label>
-                <label class="settings-threshold-item" for="settings-quota-threshold-2">
-                  <span id="settings-quota-threshold-medium">第二档</span>
+                  <span class="settings-threshold-track" aria-hidden="true"><span></span></span>
+                </div>
+                <div class="settings-threshold-item">
+                  <span class="settings-threshold-heading"><label id="settings-quota-threshold-medium" for="settings-quota-threshold-2">第二档</label><input id="settings-quota-color-2" class="settings-threshold-color" data-alert-level="2" type="color" value="#b94e00" aria-label="第二档颜色" /></span>
                   <span class="settings-threshold-input">
                     <input id="settings-quota-threshold-2" type="number" min="1" max="100" step="1" value="90" required />
                     <span aria-hidden="true">%</span>
                   </span>
-                </label>
-                <label class="settings-threshold-item" for="settings-quota-threshold-3">
-                  <span id="settings-quota-threshold-high">第三档</span>
+                  <span class="settings-threshold-track" aria-hidden="true"><span></span></span>
+                </div>
+                <div class="settings-threshold-item">
+                  <span class="settings-threshold-heading"><label id="settings-quota-threshold-high" for="settings-quota-threshold-3">第三档</label><input id="settings-quota-color-3" class="settings-threshold-color" data-alert-level="3" type="color" value="#cf1322" aria-label="第三档颜色" /></span>
                   <span class="settings-threshold-input">
                     <input id="settings-quota-threshold-3" type="number" min="1" max="100" step="1" value="100" required />
                     <span aria-hidden="true">%</span>
                   </span>
-                </label>
+                  <span class="settings-threshold-track" aria-hidden="true"><span></span></span>
+                </div>
               </div>
             </section>
-            <section class="settings-group settings-refresh-group">
-              <label for="settings-credit-expiry-days" data-settings-layout-i18n="settingsCreditExpiryDays">重置卡临期提醒</label>
-              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示橙色标识（1–7 天）。</p>
-              <input id="settings-credit-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required />
+            <section class="settings-group settings-expiry-row">
+              <div class="settings-expiry-heading"><label for="settings-credit-expiry-days" data-settings-layout-i18n="settingsCreditExpiryDays">重置卡临期提醒</label>
+              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示提醒标识（1–7 天）。</p>
+              </div><div class="settings-expiry-control"><input id="settings-credit-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-credit-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="重置卡临期提醒颜色" /></div>
+            </section>
+            <section class="settings-group settings-expiry-row">
+              <div class="settings-expiry-heading"><label for="settings-subscription-expiry-days" data-settings-layout-i18n="settingsSubscriptionExpiryDays">会员临期提醒</label>
+              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">会员到期前多少天显示提醒标识（1–7 天）。</p>
+              </div><div class="settings-expiry-control"><input id="settings-subscription-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-subscription-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-subscription-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="会员临期提醒颜色" /></div>
+            </section>
+            <section class="settings-group settings-expiry-row">
+              <div class="settings-expiry-heading"><label for="settings-alert-button-color" data-settings-layout-i18n="settingsAlertButtonColor">提醒按钮配色</label><p id="settings-alert-button-color-hint" class="settings-hint" data-settings-layout-i18n="settingsAlertButtonColorHint">设置首页提醒开启后的按钮颜色。</p></div>
+              <label class="settings-alert-button-preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 .8-2.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z" /><circle cx="7.5" cy="11" r=".7" /><circle cx="10" cy="7.5" r=".7" /><circle cx="14" cy="7.5" r=".7" /></svg><span data-settings-layout-i18n="quotaAlertEnableLabel">开启提醒</span><input id="settings-alert-button-color" class="settings-alert-button-color" type="color" value="#389e0d" aria-describedby="settings-alert-button-color-hint" /></label>
             </section>
           </section>
           <section id="settings-panel-links" class="settings-panel" data-settings-category="links" data-settings-label="settingsLinksTab" role="tabpanel" hidden>
+            <section class="settings-group">
+              <div><label class="settings-group-label" for="settings-browser" data-settings-layout-i18n="settingsBrowser">打开浏览器</label> <span id="settings-browser-hint" class="settings-hint" data-settings-layout-i18n="settingsBrowserHint">（用于网页和账户授权，登录时可临时更改；列表显示已检测到的浏览器。）</span></div>
+              <select id="settings-browser" class="settings-refresh-select" aria-describedby="settings-browser-hint"></select>
+            </section>
             <section class="settings-group">
               <label for="settings-reset-page-url" data-settings-layout-i18n="settingsResetPageUrl">前往重置网址</label>
               <input id="settings-reset-page-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" />
@@ -193,12 +208,19 @@
               <label for="settings-reset-news-url" data-settings-layout-i18n="settingsResetNewsUrl">重置动态网址</label>
               <input id="settings-reset-news-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" />
             </section>
+            <section class="settings-group">
+              <label for="settings-browser-auth-url" data-settings-layout-i18n="settingsBrowserAuthUrl">ChatGPT 浏览器授权网址</label>
+              <input id="settings-browser-auth-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" required />
+            </section>
+            <section class="settings-group">
+              <label for="settings-device-auth-url" data-settings-layout-i18n="settingsDeviceAuthUrl">ChatGPT 设备码授权网址</label>
+              <input id="settings-device-auth-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" required />
+            </section>
           </section>
           <section id="settings-panel-privacy" class="settings-panel" data-settings-category="privacy" data-settings-label="settingsPrivacyTab" role="tabpanel" hidden>
             <section class="settings-group">
               <span id="settings-email-label" class="settings-group-label">邮箱显示</span>
-              <p id="settings-email-hint" class="settings-hint">统一控制账户用量和账户管理中的邮箱显示。</p>
-              <div class="settings-email-options" role="radiogroup" aria-labelledby="settings-email-label" aria-describedby="settings-email-hint">
+              <div class="settings-email-options" role="radiogroup" aria-labelledby="settings-email-label">
                 <label><input type="radio" name="emailVisibility" value="show" checked /><span id="settings-email-show">显示完整邮箱</span></label>
                 <label><input type="radio" name="emailVisibility" value="mask" /><span id="settings-email-mask">隐藏邮箱（脱敏显示）</span></label>
                 <label><input type="radio" name="emailVisibility" value="hide" /><span id="settings-email-hide">完全隐藏邮箱</span></label>

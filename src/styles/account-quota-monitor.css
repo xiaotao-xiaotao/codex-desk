@@ -19,11 +19,12 @@
 .account-quota-featured-email:empty + .account-quota-featured-badge::before { display: none; }
 .account-quota-identity .account-quota-featured-badge::before { width: 1px; height: 12px; align-self: center; background: var(--lite-border); content: ""; }
 .account-quota-featured-plan, .account-quota-list-plan { padding: 2px 7px; border-radius: 6px; color: var(--lite-accent); background: var(--lite-accent-soft); font-weight: 700; text-transform: capitalize; }
-.account-quota-featured-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; max-width: 100%; }
-.account-quota-featured-link,
+.account-quota-featured-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; max-width: 100%; }
 .account-quota-featured-card .quota-alert-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 0 12px; border: 1px solid #b7cdf7; border-radius: 999px; color: #1658c9; background: #f7faff; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
-.account-quota-featured-link:hover,
 .account-quota-featured-card .quota-alert-toggle:hover { border-color: #91bdf4; color: #0958d9; background: #eaf3ff; }
+.account-quota-featured-link { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 4px 6px; border: 0; border-radius: 4px; color: var(--lite-accent); background: transparent; font: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.account-quota-featured-link + .account-quota-featured-link::before { width: 1px; height: 14px; margin-inline-end: 8px; background: var(--lite-border); content: ""; }
+.account-quota-featured-link:hover { background: var(--lite-accent-soft); }
 .account-quota-featured-link:focus-visible { outline: 2px solid #91caff; outline-offset: 2px; }
 .account-quota-featured-card .quota-alert-toggle-label { letter-spacing: normal; }
 .account-quota-featured-card .quota-alert-toggle.is-enabled { border-color: #b7eb8f; color: #389e0d; background: #f6ffed; }
@@ -84,18 +85,14 @@
 .account-quota-credits::before { width: 15px; height: 15px; flex: 0 0 15px; background: var(--lite-accent); content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM12 7v2m0 3v2m0 3v1'/%3E%3C/svg%3E") center / contain no-repeat; }
 .account-quota-credits-title { color: var(--lite-ink); font-size: 12px; }
 .account-quota-credits-count { color: var(--lite-ink); font-size: 11px; font-weight: 700; }
-.account-quota-list-credit { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; padding: 3px 5px; border: 1px solid color-mix(in srgb, var(--lite-accent) 23%, transparent); border-radius: 999px; font-size: 11px; line-height: 1.25; white-space: nowrap; }
+.account-quota-list-credit { position: relative; display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 4px 7px; font-size: 11px; line-height: 1.25; white-space: nowrap; }
+.account-quota-list-credit::after { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; border: solid color-mix(in srgb, var(--lite-accent) 35%, transparent); border-width: 0 1px 1px; content: ""; pointer-events: none; }
 .account-quota-credit-description { color: var(--lite-accent); font-size: 11px; font-weight: 700; }
 .account-quota-list-credit time { color: var(--lite-muted); font-variant-numeric: tabular-nums; }
-.account-quota-credit-description + time::before { margin-right: 4px; content: "|"; }
 .account-quota-list-credit-entries { display: contents; }
 .account-quota-list-credits-toggle { padding: 1px 4px; border: 0; border-radius: 4px; color: var(--lite-accent); background: transparent; font: inherit; line-height: inherit; white-space: nowrap; cursor: pointer; }
 .account-quota-list-credits-toggle:hover { background: var(--lite-accent-soft); }
 .account-quota-list-credits-toggle:focus-visible { outline: 2px solid var(--lite-accent); outline-offset: 2px; }
-.account-quota-reset-news { margin-inline-start: auto; padding: 3px 4px; border: 0; border-radius: 4px; color: var(--lite-accent); background: transparent; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.account-quota-reset-news::after { content: " ›"; }
-.account-quota-reset-news:hover { background: var(--lite-accent-soft); }
-.account-quota-reset-news:focus-visible { outline: 2px solid var(--lite-accent); outline-offset: 2px; }
 .account-quota-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .account-quota-avatar { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--lite-accent); background: var(--lite-accent-soft); font-size: 16px; font-weight: 800; }
 .account-quota-identity div { display: grid; gap: 3px; min-width: 0; }
@@ -112,8 +109,10 @@
 .account-quota-window-reset { padding: 0; border: 0; color: var(--lite-accent) !important; background: transparent; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .account-quota-window-reset.is-after-expiry { color: #d46b08 !important; }
 :root[data-theme="dark"] .account-quota-window-reset.is-after-expiry { color: #ffc069 !important; }
-.account-quota-credit-description.is-expiring { color: #d46b08; }
-:root[data-theme="dark"] .account-quota-credit-description.is-expiring { color: #ffc069; }
+.account-quota-window-reset.is-expiring { color: var(--subscription-expiry-color, #d46b08) !important; }
+:root[data-theme="dark"] .account-quota-window-reset.is-expiring { color: var(--subscription-expiry-color, #ffc069) !important; }
+.account-quota-credit-description.is-expiring { color: var(--credit-expiry-color, #d46b08); }
+:root[data-theme="dark"] .account-quota-credit-description.is-expiring { color: var(--credit-expiry-color, #ffc069); }
 .account-quota-value-row { display: flex; grid-area: value; align-items: baseline; flex-wrap: wrap; gap: 5px; min-width: 0; margin-top: 6px; }
 .account-quota-percent { color: var(--quota-color); font-size: 36px; line-height: 1.15; letter-spacing: -.05em; }
 .account-quota-featured .account-quota-percent { font-size: 48px; font-weight: 750; line-height: 1; }
@@ -132,9 +131,9 @@
 .accounts-management-panel { margin: 0; padding: 0; }
 .accounts-management-panel .accounts-page-header { padding-top: 0; }
 
-:root[data-theme="dark"] .account-quota-featured-link { border-color: #315f90; color: #8dc5ff; background: #152b43; }
-:root[data-theme="dark"] .account-quota-featured-link:hover { border-color: #4c85b8; color: #c7e2ff; background: #1b3857; }
 :root[data-theme="dark"] .account-quota-featured-card .quota-alert-toggle.is-enabled { border-color: #245c4b; color: #77d9b5; background: #163a31; }
+:root[data-custom-alert-button-color] .account-quota-featured-card .quota-alert-toggle.is-enabled { color: var(--quota-alert-button-color); border-color: color-mix(in srgb, var(--quota-alert-button-color) 40%, transparent); background: color-mix(in srgb, var(--quota-alert-button-color) 5%, var(--lite-surface)); }
+:root[data-custom-alert-button-color] .account-quota-featured-card .quota-alert-toggle.is-enabled:hover { border-color: var(--quota-alert-button-color); background: color-mix(in srgb, var(--quota-alert-button-color) 12%, var(--lite-surface)); }
 :root[data-theme="dark"] .account-quota-list-mini-item[data-state="attention"] { --quota-color: #ffc069; }
 :root[data-theme="dark"] .account-quota-list-mini-item[data-state="critical"] { --quota-color: #ff7875; }
 

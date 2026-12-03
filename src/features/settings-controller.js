@@ -28,10 +28,19 @@ function normalizeSettings(value) {
       ? refreshIntervalSeconds
       : DEFAULT_REFRESH_INTERVAL_SECONDS,
     quotaAlertThresholds: normalizeQuotaAlertThresholds(value?.quotaAlertThresholds),
+    quotaAlertColors: [0, 1, 2].map((index) => /^#[0-9a-f]{6}$/i.test(value?.quotaAlertColors?.[index] ?? "") ? value.quotaAlertColors[index].toLowerCase() : null),
+    quotaAlertButtonColor: /^#[0-9a-f]{6}$/i.test(value?.quotaAlertButtonColor ?? "") ? value.quotaAlertButtonColor.toLowerCase() : null,
+    creditExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.creditExpiryColor ?? "") ? value.creditExpiryColor.toLowerCase() : null,
+    subscriptionExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.subscriptionExpiryColor ?? "") ? value.subscriptionExpiryColor.toLowerCase() : null,
     creditExpiryDays: Number.isInteger(value?.creditExpiryDays) && value.creditExpiryDays >= 1 && value.creditExpiryDays <= 7
       ? value.creditExpiryDays : 3,
+    subscriptionExpiryDays: Number.isInteger(value?.subscriptionExpiryDays) && value.subscriptionExpiryDays >= 1 && value.subscriptionExpiryDays <= 7
+      ? value.subscriptionExpiryDays : 3,
     resetPageUrl: typeof value?.resetPageUrl === "string" ? value.resetPageUrl.trim() : "https://chatgpt.com/settings/usage",
     resetNewsUrl: typeof value?.resetNewsUrl === "string" ? value.resetNewsUrl.trim() : "https://aihot.news/resets",
+    browserPath: typeof value?.browserPath === "string" ? value.browserPath.trim() : "",
+    browserAuthUrl: typeof value?.browserAuthUrl === "string" ? value.browserAuthUrl.trim() : "https://auth.openai.com/oauth/authorize",
+    deviceAuthUrl: typeof value?.deviceAuthUrl === "string" ? value.deviceAuthUrl.trim() : "https://auth.openai.com/codex/device",
   };
 }
 
@@ -39,6 +48,7 @@ function cloneSettings(settings) {
   return {
     ...settings,
     quotaAlertThresholds: [...settings.quotaAlertThresholds],
+    quotaAlertColors: [...settings.quotaAlertColors],
   };
 }
 

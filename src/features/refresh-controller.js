@@ -46,6 +46,11 @@ export function createRefreshController({
 
   function renderSyncedStatus() {
     if (refreshing) return;
+    if (nextAutoRefreshAt === null) {
+      onRetryStatusChange?.(null);
+      statusElement.removeAttribute("title");
+      return;
+    }
     const seconds = Math.max(0, Math.ceil((nextAutoRefreshAt - Date.now()) / 1_000));
     const countdown = document.createElement("span");
     countdown.className = "status-refresh-countdown";
@@ -107,6 +112,18 @@ export function createRefreshController({
       // 空账户列表应保留登录引导，有成功结果时应保留可用账户的额度。
       hasAvailableQuotas = snapshots.length === 0 || snapshots.some((snapshot) => snapshot.success);
       accountQuotaView.setSnapshots(snapshots);
+      if (snapshots.length === 0) {
+        latestQuota = null;
+        latestQuotaSyncedAt = null;
+        consecutiveRefreshFailures = 0;
+        latestRefreshError = "";
+        nextAutoRefreshAt = null;
+        onAutoRefreshScheduleChange?.();
+        onAvailabilityChange(true);
+        quotaView.render({ windows: [] });
+        setStatus(t("accountQuotaNoAccounts"));
+        return;
+      }
       const result = snapshots.find((snapshot) => snapshot.selected);
       if (!result) {
         latestQuota = null;
@@ -173,10 +190,11 @@ export function createRefreshController({
     getLatestQuota: () => latestQuota,
     getLatestQuotaSyncedAt: () => latestQuotaSyncedAt,
     isRefreshing: () => refreshing,
-    getNextAutoRefreshDelayMs: () => Math.max(0, nextAutoRefreshAt - Date.now()),
+    getNextAutoRefreshDelayMs: () => nextAutoRefreshAt === null ? null : Math.max(0, nextAutoRefreshAt - Date.now()),
     refreshQuota,
     renderSyncedStatus,
     resetAutoRefreshSchedule: () => {
+      if (nextAutoRefreshAt === null) return;
       nextAutoRefreshAt = Date.now() + (consecutiveRefreshFailures > 0 ? retryDelayMs() : getAutoRefreshIntervalMs());
       renderSyncedStatus();
     },

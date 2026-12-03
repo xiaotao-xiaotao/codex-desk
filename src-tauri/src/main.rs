@@ -6,6 +6,7 @@
 mod account_login;
 mod account_store;
 mod app_server;
+mod browser;
 mod http_client;
 mod oauth;
 mod quota;
@@ -26,7 +27,6 @@ const WINDOW_WORK_AREA_MARGIN: i32 = 12;
 // 为较长的本地化倒计时预留宽度，胶囊本身按文案长度收紧。
 const COLLAPSED_WINDOW_WIDTH: f64 = 156.0;
 const COLLAPSED_WINDOW_HEIGHT: f64 = 56.0;
-const CHATGPT_BILLING_URL: &str = "https://chatgpt.com/settings/billing";
 
 #[derive(Default)]
 struct FloatWindowPlacement {
@@ -117,8 +117,11 @@ async fn start_account_login(
     state: State<'_, account_login::AccountLoginState>,
     label: String,
     method: Option<account_login::LoginMethod>,
+    browser_path: Option<String>,
+    browser_auth_url: Option<String>,
+    device_auth_url: Option<String>,
 ) -> Result<account_login::LoginStatus, String> {
-    state.start(app, label, method.unwrap_or_default()).await
+    state.start(app, label, method.unwrap_or_default(), browser_path, browser_auth_url, device_auth_url).await
 }
 
 #[tauri::command]
@@ -233,14 +236,8 @@ async fn configure_network(
     )
 }
 
-/// 在系统默认浏览器中打开官方账单入口；具体订阅门户由 ChatGPT 按登录态和购买渠道处理。
 #[tauri::command]
-fn open_billing_page() -> Result<(), String> {
-    open_external_url(CHATGPT_BILLING_URL, "ChatGPT 账单页面")
-}
-
-#[tauri::command]
-fn open_configured_web_page(url: String) -> Result<(), String> {
+fn open_configured_web_page(url: String, browser_path: Option<String>) -> Result<(), String> {
     let parsed = reqwest::Url::parse(&url).map_err(|_| "无效的网页地址".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https")
         || parsed.host_str().is_none()
@@ -249,7 +246,7 @@ fn open_configured_web_page(url: String) -> Result<(), String> {
     {
         return Err("仅支持不含账号密码的 HTTP 或 HTTPS 网页地址".into());
     }
-    open_external_url(parsed.as_str(), "网页")
+    browser::open(parsed.as_str(), "网页", browser_path.as_deref())
 }
 
 fn open_external_url(url: &str, label: &str) -> Result<(), String> {
@@ -496,8 +493,9 @@ fn main() {
             remove_saved_account,
             enable_account_file_storage,
             configure_network,
-            open_billing_page,
             open_configured_web_page,
+            browser::list_browsers,
+            browser::choose_browser,
             start_dragging,
             hide_window,
             toggle_window_maximized,

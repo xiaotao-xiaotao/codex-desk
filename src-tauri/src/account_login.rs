@@ -38,6 +38,7 @@ pub struct LoginStatus {
 struct Session {
     status: LoginStatus,
     url: Option<String>,
+    browser_path: Option<String>,
     cancel: watch::Sender<bool>,
     done: watch::Receiver<bool>,
 }
@@ -63,7 +64,16 @@ impl AccountLoginState {
         app: tauri::AppHandle,
         label: String,
         method: LoginMethod,
+        browser_path: Option<String>,
+        browser_auth_url: Option<String>,
+        device_auth_url: Option<String>,
     ) -> Result<LoginStatus, String> {
+        let browser_auth_url = browser_auth_url.unwrap_or_else(|| oauth::AUTHORIZE_URL.into());
+        let device_auth_url = device_auth_url.unwrap_or_else(|| oauth::DEVICE_VERIFICATION_URL.into());
+        if !oauth::valid_authorization_url(&browser_auth_url, "/oauth/authorize")
+            || !oauth::valid_authorization_url(&device_auth_url, "/codex/device") {
+            return Err("授权地址无效，请在网页链接设置中检查".into());
+        }
         let label = if label.trim().is_empty() {
             String::new()
         } else {
@@ -93,6 +103,7 @@ impl AccountLoginState {
         *current = Some(Session {
             status: status.clone(),
             url: None,
+            browser_path,
             cancel,
             done: finished,
         });
@@ -109,7 +120,7 @@ impl AccountLoginState {
                         .map_err(|_| {
                             "浏览器授权回调端口被占用，请关闭其他登录窗口或使用设备码登录"
                         })?;
-                        let authorization = oauth::BrowserAuthorization::new()?;
+                        let authorization = oauth::BrowserAuthorization::new(&browser_auth_url)?;
                         state.waiting(&id, authorization.url.clone(), None).await?;
                         loop {
                             let (mut stream, peer) = listener
@@ -144,7 +155,7 @@ impl AccountLoginState {
                         state
                             .waiting(
                                 &id,
-                                oauth::DEVICE_VERIFICATION_URL.into(),
+                                device_auth_url,
                                 Some(device.user_code.clone()),
                             )
                             .await?;
@@ -217,8 +228,8 @@ impl AccountLoginState {
         session.url = Some(url.clone());
         session.status.user_code = code;
         session.status.phase = "waiting".into();
-        if crate::open_external_url(&url, "账户授权页面").is_err() {
-            session.status.error = Some("未能打开浏览器，请点击重新打开授权页面".into());
+        if let Err(error) = crate::browser::open(&url, "账户授权页面", session.browser_path.as_deref()) {
+            session.status.error = Some(error);
         }
         Ok(())
     }
@@ -246,7 +257,7 @@ impl AccountLoginState {
         if !valid_auth_url(url) {
             return Err("授权地址无效".into());
         }
-        crate::open_external_url(url, "账户授权页面")?;
+        crate::browser::open(url, "账户授权页面", session.browser_path.as_deref())?;
         session.status.error = None;
         Ok(())
     }

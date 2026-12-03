@@ -66,6 +66,7 @@ let autoRefreshTimer = null;
 const settingsController = createSettingsController({
   invoke,
   onSettingsChanged: () => {
+    applyAlertColors();
     accountSwitchView.updateLanguage();
     accountQuotaMonitorView?.updateLanguage();
     const currentQuota = refreshController?.getLatestQuota();
@@ -74,6 +75,22 @@ const settingsController = createSettingsController({
     renderQuotaAlertStatus();
   },
 });
+function applyAlertColors() {
+  const settings = settingsController.getSettings();
+  document.documentElement.toggleAttribute("data-custom-alert-button-color", Boolean(settings.quotaAlertButtonColor));
+  if (settings.quotaAlertButtonColor) document.documentElement.style.setProperty("--quota-alert-button-color", settings.quotaAlertButtonColor);
+  else document.documentElement.style.removeProperty("--quota-alert-button-color");
+  settings.quotaAlertColors.forEach((color, index) => {
+    const name = `--alert-color-${index + 1}`;
+    if (color) document.documentElement.style.setProperty(name, color);
+    else document.documentElement.style.removeProperty(name);
+  });
+  for (const [name, color] of [["--credit-expiry-color", settings.creditExpiryColor], ["--subscription-expiry-color", settings.subscriptionExpiryColor]]) {
+    if (color) document.documentElement.style.setProperty(name, color);
+    else document.documentElement.style.removeProperty(name);
+  }
+}
+applyAlertColors();
 const quotaAlerts = createQuotaAlertController({
   t,
   formatResetTime,
@@ -94,8 +111,10 @@ const accountQuotaMonitorView = createAccountQuotaMonitorView({
   formatResetCountdown,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,
   getCreditExpiryDays: () => settingsController.getSettings().creditExpiryDays,
+  getSubscriptionExpiryDays: () => settingsController.getSettings().subscriptionExpiryDays,
   getResetPageUrl: () => settingsController.getSettings().resetPageUrl,
   getResetNewsUrl: () => settingsController.getSettings().resetNewsUrl,
+  getBrowserPath: () => settingsController.getSettings().browserPath,
   onToggleAlerts: () => toggleQuotaAlerts(),
   getAlertsEnabled: () => quotaAlerts.isEnabled(),
   getAlertLevel: quotaAlerts.getAlertLevel,
@@ -104,7 +123,9 @@ const accountSwitchView = createAccountSwitchView({
   t,
   invoke,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,
+  getBrowserPath: () => settingsController.getSettings().browserPath,
   onOpen: () => setDashboardSection("accounts"),
+  getAuthUrls: () => settingsController.getSettings(),
   onBeforeSwitch: async () => {
     if (autoRefreshTimer !== null) window.clearTimeout(autoRefreshTimer);
     autoRefreshTimer = null;
@@ -119,6 +140,7 @@ const accountSwitchView = createAccountSwitchView({
 });
 const settingsView = createSettingsDialogView({
   t,
+  invoke,
   onReadStoragePath: () => invoke("read_settings_directory"),
   getSettings: settingsController.getSettings,
   onSave: async (settings) => {
@@ -483,7 +505,9 @@ async function toggleWindowMaximized() {
 function scheduleNextAutoRefresh() {
   if (!refreshController) return;
   if (autoRefreshTimer !== null) window.clearTimeout(autoRefreshTimer);
+  autoRefreshTimer = null;
   const delayMs = refreshController.getNextAutoRefreshDelayMs();
+  if (delayMs === null) return;
   autoRefreshTimer = window.setTimeout(() => {
     autoRefreshTimer = null;
     void refreshController.refreshQuota();

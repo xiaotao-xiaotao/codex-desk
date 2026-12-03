@@ -28,7 +28,7 @@ fn labels_for(language: &str) -> TrayLabels {
             refresh: "重新整理",
             restart: "重啟",
             quit: "結束",
-            tooltip: "Codex 桌面控制台",
+            tooltip: "Codex 額度助手",
         },
         "ja" => TrayLabels {
             show: "表示",
@@ -57,7 +57,7 @@ fn labels_for(language: &str) -> TrayLabels {
             refresh: "刷新",
             restart: "重启",
             quit: "退出",
-            tooltip: "Codex 桌面控制台",
+            tooltip: "Codex 额度助手",
         },
     }
 }
@@ -118,7 +118,7 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
         .expect("应用默认图标未配置");
     TrayIconBuilder::with_id("quota-tray")
         .icon(tray_icon)
-        .tooltip("Codex 桌面控制台")
+        .tooltip("Codex 额度助手")
         .menu(&tray_menu)
         // 左键只负责显示主窗口，托盘菜单仅由右键打开，避免菜单与窗口争抢焦点而闪现。
         .show_menu_on_left_click(false)
