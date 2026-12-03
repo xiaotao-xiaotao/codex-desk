@@ -9,6 +9,8 @@ const ICONS = {
   edit: '<path d="m15 4 5 5M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15v5Z"/>',
   remove: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   back: '<path d="m14 6-6 6 6 6"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   account: '<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>',
   file: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>',
   codex: '<circle cx="12" cy="12" r="4"/><path d="M8 3h8l5 7-3 10H6L3 10z"/>',
@@ -39,7 +41,7 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
       <div class="accounts-list-pane">
         <button class="accounts-button accounts-save" type="button">${icon("save")}<span></span></button>
         <button class="accounts-row-button accounts-reload" type="button">${icon("switch")}</button>
-        <div class="accounts-list" aria-busy="false"></div>
+        <div class="accounts-table-scroll"><div class="accounts-list" aria-busy="false"></div></div>
         <div class="accounts-storage" hidden><p></p><button class="accounts-button accounts-enable" type="button"></button></div>
       </div>
       <form class="accounts-editor" hidden>
@@ -312,6 +314,7 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     find(".accounts-count").textContent = t("accountsCount", { count: snapshot?.accounts?.length ?? 0 });
     find(".accounts-storage").hidden = !snapshot || snapshot.storageMode === "file";
     list.setAttribute("aria-busy", String(loading));
+    find(".accounts-table-scroll").classList.toggle("has-accounts", !loading && Boolean(snapshot?.accounts?.length));
     list.replaceChildren();
     if (loading || !snapshot?.accounts?.length) {
       const empty = document.createElement("div");
@@ -325,22 +328,23 @@ export function createAccountSwitchView({ t, invoke, getEmailVisibility = () => 
     for (const account of snapshot.accounts) {
       const row = document.createElement("article");
       row.className = `accounts-row${account.selected ? " is-selected" : ""}`;
-      row.innerHTML = '<span class="accounts-avatar"></span><div class="accounts-row-info"><div><strong></strong><span class="accounts-selected-badge" hidden></span></div><span class="accounts-row-email"></span></div><div class="accounts-row-actions"></div>';
+      row.innerHTML = `<div class="accounts-row-identity"><span class="accounts-avatar"></span><strong class="accounts-row-name"></strong><span class="accounts-selected-badge" hidden>${icon("check")}<span></span></span></div><span class="accounts-row-email">${icon("mail")}<span></span></span><div class="accounts-row-actions"></div>`;
       row.querySelector(".accounts-avatar").textContent = [...account.label][0]?.toUpperCase() ?? "C";
       row.querySelector("strong").textContent = account.label;
       row.querySelector("strong").title = account.label;
-      row.querySelector(".accounts-row-email").textContent = displayEmail(account.email, getEmailVisibility()) ?? t("accountsEmailUnknown");
-      row.querySelector(".accounts-row-email").title = getEmailVisibility() === "show" ? account.email ?? "" : "";
+      const email = row.querySelector(".accounts-row-email");
+      email.hidden = getEmailVisibility() === "hide";
+      email.querySelector("span").textContent = displayEmail(account.email, getEmailVisibility()) || "—";
+      email.title = getEmailVisibility() === "show" ? account.email ?? "" : "";
       const badge = row.querySelector(".accounts-selected-badge");
       badge.hidden = !account.selected;
-      badge.textContent = t("accountsSelected");
+      badge.querySelector("span").textContent = t("accountsSelected");
       badge.title = t("accountsSelected");
       const actions = row.querySelector(".accounts-row-actions");
       const switchButton = document.createElement("button");
       switchButton.type = "button";
       switchButton.className = "accounts-button accounts-row-switch";
-      switchButton.innerHTML = `${icon("switch")}<span></span>`;
-      switchButton.querySelector("span").textContent = t(account.selected ? "accountsReconnect" : "accountsSwitch");
+      switchButton.textContent = t(account.selected ? "accountsReconnect" : "accountsSwitch");
       switchButton.disabled = busy || snapshot.storageMode !== "file";
       switchButton.addEventListener("click", () => showEditor("switch", account));
       actions.append(switchButton, button("accountsRename", "edit", () => showEditor("rename", account)), button("accountsRemove", "remove", () => showEditor("remove", account), "accounts-row-remove"));
