@@ -13,6 +13,7 @@ export function createAccountQuotaMonitorView({
   formatRelativeCountdown,
   formatResetCountdown,
   getEmailVisibility = () => "show",
+  getCreditExpiryDays = () => 3,
   onToggleAlerts = async () => {},
   getAlertsEnabled = () => false,
   getAlertLevel = () => 0,
@@ -64,7 +65,7 @@ export function createAccountQuotaMonitorView({
     return lowest <= QUOTA_WARNING_REMAINING_PERCENT ? "attention" : "healthy";
   };
 
-  function renderWindow(window, index, { showAlert = false } = {}) {
+  function renderWindow(window, index, { showAlert = false, subscriptionActiveUntil } = {}) {
     const card = document.createElement("div");
     card.className = "account-quota-window";
     card.classList.toggle("is-long-window", Number(window.durationMinutes) >= 1_440);
@@ -104,6 +105,12 @@ export function createAccountQuotaMonitorView({
     const resetAt = document.createElement("small");
     const resetCountdown = document.createElement("span");
     resetCountdown.className = "account-quota-window-reset";
+    if (window.durationMinutes === 7 * 24 * 60
+      && Number.isFinite(window.resetsAt) && window.resetsAt > 0
+      && Number.isFinite(subscriptionActiveUntil) && subscriptionActiveUntil > 0
+      && window.resetsAt > subscriptionActiveUntil) {
+      resetCountdown.classList.add("is-after-expiry");
+    }
     resetCountdown.textContent = window.resetsAt ? formatResetCountdown(window.resetsAt) : t("resetUnknown");
     const resetDate = document.createElement("span");
     if (window.resetsAt) resetDate.className = "account-quota-date-separated";
@@ -227,6 +234,10 @@ export function createAccountQuotaMonitorView({
             : t("accountSubscriptionExpiryCountdown", { value: formatRelativeCountdown(expiresAt) });
           const description = document.createElement("span");
           description.className = "account-quota-credit-description";
+          const remainingMs = expiresAt * 1_000 - Date.now();
+          if (remainingMs > 0 && remainingMs <= getCreditExpiryDays() * 24 * 60 * 60 * 1_000) {
+            description.classList.add("is-expiring");
+          }
           description.textContent = countdown;
           credit.append(description);
           credit.setAttribute("role", "group");
@@ -351,6 +362,7 @@ export function createAccountQuotaMonitorView({
       detailWindows.className = `account-quota-windows${(focused.windows || []).length === 1 ? " is-single" : ""}`;
       if (focused.success) (focused.windows || []).forEach((window, index) => detailWindows.append(renderWindow(window, index, {
         showAlert: focused.selected && index === 0,
+        subscriptionActiveUntil: focused.subscriptionActiveUntil,
       })));
       else {
         const error = document.createElement("div"); error.className = "account-quota-unavailable"; error.textContent = focused.error || t("accountQuotaUnavailable"); detailWindows.append(error);

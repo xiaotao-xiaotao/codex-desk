@@ -31,6 +31,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
   const proxyAddress = document.querySelector("#settings-proxy-address");
   const proxyError = document.querySelector("#settings-proxy-error");
   const refreshInterval = document.querySelector("#settings-refresh-interval");
+  const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
   const emailVisibilityOptions = [...document.querySelectorAll('input[name="emailVisibility"]')];
   const thresholdInputs = [
     document.querySelector("#settings-quota-threshold-1"),
@@ -161,6 +162,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     proxyUrl.value = settings.proxyUrl;
     renderProxyMode();
     refreshInterval.value = String(settings.refreshIntervalSeconds);
+    creditExpiryDays.value = String(settings.creditExpiryDays);
     emailVisibilityOptions.forEach((input) => { input.checked = input.value === settings.emailVisibility; });
     thresholdInputs.forEach((input, index) => {
       input.value = String(settings.quotaAlertThresholds[index]);
@@ -233,6 +235,9 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
   }
 
   openButton.addEventListener("click", open);
+  creditExpiryDays.addEventListener("input", () => {
+    if (Number(creditExpiryDays.value) > 7) creditExpiryDays.value = "7";
+  });
   proxyModes.forEach((input) => input.addEventListener("change", renderProxyMode));
   proxyUrl.addEventListener("input", () => {
     proxyError.hidden = true;
@@ -270,6 +275,11 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
       focusField(thresholdInputs.find((input) => !input.checkValidity()) ?? thresholdInputs[0]);
       return;
     }
+    if (!creditExpiryDays.checkValidity()) {
+      showStatus(t("settingsCreditExpiryDaysInvalid"), "error");
+      focusField(creditExpiryDays);
+      return;
+    }
     setBusy(true);
     showStatus(t("settingsSaving"));
     try {
@@ -279,6 +289,7 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
         proxyUrl: proxyUrl.value.trim(),
         refreshIntervalSeconds: Number(refreshInterval.value),
         quotaAlertThresholds,
+        creditExpiryDays: Number(creditExpiryDays.value),
       });
       showStatus(t("settingsSaved"), "success");
     } catch (error) {

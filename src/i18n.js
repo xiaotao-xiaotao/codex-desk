@@ -302,12 +302,20 @@ const ACCOUNT_QUOTA_TRANSLATIONS = {
   },
 };
 
+const CREDIT_EXPIRY_TRANSLATIONS = {
+  "zh-CN": { settingsCreditExpiryDays: "重置卡临期提醒", settingsCreditExpiryDaysHint: "重置卡到期前多少天显示橙色标识（1–7 天）。", settingsCreditExpiryDaysInvalid: "请输入 1–7 的整数天数。" },
+  "zh-TW": { settingsCreditExpiryDays: "重設卡到期提醒", settingsCreditExpiryDaysHint: "重設卡到期前多少天顯示橙色標記（1–7 天）。", settingsCreditExpiryDaysInvalid: "請輸入 1–7 的整數天數。" },
+  en: { settingsCreditExpiryDays: "Reset card expiry alert", settingsCreditExpiryDaysHint: "Show an orange indicator this many days before a reset card expires (1–7).", settingsCreditExpiryDaysInvalid: "Enter a whole number of days from 1 to 7." },
+  ja: { settingsCreditExpiryDays: "リセットカードの期限通知", settingsCreditExpiryDaysHint: "有効期限の何日前からオレンジ色で表示するかを設定します（1～7日）。", settingsCreditExpiryDaysInvalid: "1～7の整数を入力してください。" },
+  ko: { settingsCreditExpiryDays: "재설정 카드 만료 알림", settingsCreditExpiryDaysHint: "만료 며칠 전부터 주황색으로 표시할지 설정합니다 (1–7일).", settingsCreditExpiryDaysInvalid: "1–7 사이의 정수를 입력하세요." },
+};
+
 const SETTINGS_LAYOUT_TRANSLATIONS = {
-  "zh-CN": { settingsLayoutIntro: "调整本机偏好，修改后点击保存生效。", settingsStorageHint: "所有设置均保存在本机：{path}", settingsStorageLoading: "正在读取设置保存目录…", settingsStorageReadFailed: "无法读取设置保存目录", settingsCategoryLabel: "设置分类", settingsConnectionTab: "连接与刷新", settingsAlertsTab: "提醒与隐私" },
-  "zh-TW": { settingsLayoutIntro: "調整本機偏好，修改後點擊儲存生效。", settingsStorageHint: "所有設定均保存在本機：{path}", settingsStorageLoading: "正在讀取設定儲存目錄…", settingsStorageReadFailed: "無法讀取設定儲存目錄", settingsCategoryLabel: "設定分類", settingsConnectionTab: "連線與更新", settingsAlertsTab: "提醒與隱私" },
-  en: { settingsLayoutIntro: "Preferences stay on this device. Save to apply changes.", settingsStorageHint: "All settings are saved locally: {path}", settingsStorageLoading: "Reading settings directory…", settingsStorageReadFailed: "Could not read the settings directory", settingsCategoryLabel: "Settings categories", settingsConnectionTab: "Connection & refresh", settingsAlertsTab: "Alerts & privacy" },
-  ja: { settingsLayoutIntro: "この端末の設定を変更し、保存すると反映されます。", settingsStorageHint: "設定の保存先（この端末）：{path}", settingsStorageLoading: "設定の保存先を読み込み中…", settingsStorageReadFailed: "設定の保存先を読み込めません", settingsCategoryLabel: "設定カテゴリ", settingsConnectionTab: "接続と更新", settingsAlertsTab: "通知とプライバシー" },
-  ko: { settingsLayoutIntro: "이 기기의 설정을 변경한 후 저장하면 적용됩니다.", settingsStorageHint: "이 기기의 설정 저장 위치: {path}", settingsStorageLoading: "설정 저장 위치를 읽는 중…", settingsStorageReadFailed: "설정 저장 위치를 읽을 수 없습니다", settingsCategoryLabel: "설정 분류", settingsConnectionTab: "연결 및 새로 고침", settingsAlertsTab: "알림 및 개인정보" },
+  "zh-CN": { settingsLayoutIntro: "调整本机偏好，修改后点击保存生效。", settingsStorageHint: "所有设置均保存在本机：{path}", settingsStorageLoading: "正在读取设置保存目录…", settingsStorageReadFailed: "无法读取设置保存目录", settingsCategoryLabel: "设置分类", settingsConnectionTab: "连接与刷新", settingsAlertsTab: "提醒设置", settingsPrivacyTab: "隐私设置" },
+  "zh-TW": { settingsLayoutIntro: "調整本機偏好，修改後點擊儲存生效。", settingsStorageHint: "所有設定均保存在本機：{path}", settingsStorageLoading: "正在讀取設定儲存目錄…", settingsStorageReadFailed: "無法讀取設定儲存目錄", settingsCategoryLabel: "設定分類", settingsConnectionTab: "連線與更新", settingsAlertsTab: "提醒設定", settingsPrivacyTab: "隱私設定" },
+  en: { settingsLayoutIntro: "Preferences stay on this device. Save to apply changes.", settingsStorageHint: "All settings are saved locally: {path}", settingsStorageLoading: "Reading settings directory…", settingsStorageReadFailed: "Could not read the settings directory", settingsCategoryLabel: "Settings categories", settingsConnectionTab: "Connection & refresh", settingsAlertsTab: "Alerts", settingsPrivacyTab: "Privacy" },
+  ja: { settingsLayoutIntro: "この端末の設定を変更し、保存すると反映されます。", settingsStorageHint: "設定の保存先（この端末）：{path}", settingsStorageLoading: "設定の保存先を読み込み中…", settingsStorageReadFailed: "設定の保存先を読み込めません", settingsCategoryLabel: "設定カテゴリ", settingsConnectionTab: "接続と更新", settingsAlertsTab: "通知", settingsPrivacyTab: "プライバシー" },
+  ko: { settingsLayoutIntro: "이 기기의 설정을 변경한 후 저장하면 적용됩니다.", settingsStorageHint: "이 기기의 설정 저장 위치: {path}", settingsStorageLoading: "설정 저장 위치를 읽는 중…", settingsStorageReadFailed: "설정 저장 위치를 읽을 수 없습니다", settingsCategoryLabel: "설정 분류", settingsConnectionTab: "연결 및 새로 고침", settingsAlertsTab: "알림", settingsPrivacyTab: "개인정보" },
 };
 
 const PROXY_SETTINGS_TRANSLATIONS = {
@@ -387,6 +395,7 @@ const NAV_MENU_TRANSLATIONS = {
 const TRANSLATION_SOURCES = [
   NAV_MENU_TRANSLATIONS,
   ORB_RESET_TRANSLATIONS,
+  CREDIT_EXPIRY_TRANSLATIONS,
   SETTINGS_LAYOUT_TRANSLATIONS,
   PROXY_SETTINGS_TRANSLATIONS,
   ACCOUNT_SWITCH_TRANSLATIONS,

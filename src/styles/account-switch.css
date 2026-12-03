@@ -64,10 +64,12 @@
   .accounts-row-actions { width: 100%; justify-content: flex-end; }
   .accounts-page .accounts-row-info > div { flex-wrap: wrap; gap: 4px 7px; }
 }
-.accounts-page-context { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; min-width: 0; gap: 2px 8px; }
+.accounts-page-context { display: flex; flex: 1; flex-wrap: wrap; align-items: center; min-width: 0; gap: 2px 8px; }
 .accounts-page-context h3, .accounts-page-context .accounts-count { white-space: nowrap; }
-.accounts-page .accounts-hint { position: relative; display: inline-grid; flex: 0 0 15px; width: 15px; height: 15px; box-sizing: border-box; padding: 0; place-items: center; border: 1px solid var(--accounts-muted); border-radius: 50%; color: var(--accounts-muted); cursor: help; font-size: 10px; font-weight: 700; line-height: 1; }
-.accounts-hint::before { content: "i"; }
+.accounts-page .accounts-hint { position: relative; display: inline-grid; flex: 0 0 16px; width: 16px; height: 16px; box-sizing: border-box; padding: 0; place-items: center; border: 0; border-radius: 50%; color: var(--accounts-muted); background: transparent; cursor: help; }
+.accounts-page .accounts-hint:hover, .accounts-page .accounts-hint:focus-visible { color: #1677ff; }
+:root[data-theme="dark"] .accounts-page .accounts-hint:hover, :root[data-theme="dark"] .accounts-page .accounts-hint:focus-visible { color: #91caff; }
+.accounts-hint::before { width: 14px; height: 14px; background: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
 .accounts-hint::after { position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; display: none; width: max-content; max-width: 260px; padding: 8px 10px; border: 1px solid var(--accounts-line); border-radius: 8px; color: var(--accounts-ink); background: var(--accounts-bg); box-shadow: 0 6px 18px #18365b24; content: attr(data-tooltip); font-size: 11px; font-weight: 400; line-height: 1.5; white-space: normal; }
 .accounts-hint:hover::after, .accounts-hint:focus-visible::after { display: block; }
 .accounts-hint:focus-visible { outline: 2px solid #91caff; outline-offset: 2px; }

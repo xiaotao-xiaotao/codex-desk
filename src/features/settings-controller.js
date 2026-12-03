@@ -28,6 +28,8 @@ function normalizeSettings(value) {
       ? refreshIntervalSeconds
       : DEFAULT_REFRESH_INTERVAL_SECONDS,
     quotaAlertThresholds: normalizeQuotaAlertThresholds(value?.quotaAlertThresholds),
+    creditExpiryDays: Number.isInteger(value?.creditExpiryDays) && value.creditExpiryDays >= 1 && value.creditExpiryDays <= 7
+      ? value.creditExpiryDays : 3,
   };
 }
 

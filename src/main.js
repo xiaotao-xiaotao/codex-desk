@@ -93,6 +93,7 @@ const accountQuotaMonitorView = createAccountQuotaMonitorView({
   formatRelativeCountdown,
   formatResetCountdown,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,
+  getCreditExpiryDays: () => settingsController.getSettings().creditExpiryDays,
   onToggleAlerts: () => toggleQuotaAlerts(),
   getAlertsEnabled: () => quotaAlerts.isEnabled(),
   getAlertLevel: quotaAlerts.getAlertLevel,

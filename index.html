@@ -178,6 +178,13 @@
                 </label>
               </div>
             </section>
+            <section class="settings-group settings-refresh-group">
+              <label for="settings-credit-expiry-days" data-settings-layout-i18n="settingsCreditExpiryDays">重置卡临期提醒</label>
+              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示橙色标识（1–7 天）。</p>
+              <input id="settings-credit-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required />
+            </section>
+          </section>
+          <section id="settings-panel-privacy" class="settings-panel" data-settings-category="privacy" data-settings-label="settingsPrivacyTab" role="tabpanel" hidden>
             <section class="settings-group">
               <span id="settings-email-label" class="settings-group-label">邮箱显示</span>
               <p id="settings-email-hint" class="settings-hint">统一控制账户用量和账户管理中的邮箱显示。</p>
