@@ -302,6 +302,14 @@ const ACCOUNT_QUOTA_TRANSLATIONS = {
   },
 };
 
+const WEB_LINK_TRANSLATIONS = {
+  "zh-CN": { settingsLinksTab: "网页链接", settingsResetPageUrl: "前往重置网址", settingsResetNewsUrl: "重置动态网址", settingsLinksHint: "填写 HTTP 或 HTTPS 网页地址，留空则隐藏对应入口。", settingsLinksInvalid: "请输入不含账号密码的 HTTP 或 HTTPS 网页地址。", openResetNews: "重置动态", accountWebPageOpenFailed: "无法打开网页：{error}" },
+  "zh-TW": { settingsLinksTab: "網頁連結", settingsResetPageUrl: "前往重設網址", settingsResetNewsUrl: "重設動態網址", settingsLinksHint: "填寫 HTTP 或 HTTPS 網頁網址，留空則隱藏對應入口。", settingsLinksInvalid: "請輸入不含帳號密碼的 HTTP 或 HTTPS 網址。", openResetNews: "重設動態", accountWebPageOpenFailed: "無法開啟網頁：{error}" },
+  en: { settingsLinksTab: "Web links", settingsResetPageUrl: "Reset page URL", settingsResetNewsUrl: "Reset updates URL", settingsLinksHint: "Enter an HTTP or HTTPS URL; leave blank to hide the link.", settingsLinksInvalid: "Enter an HTTP or HTTPS URL without credentials.", openResetNews: "Reset updates", accountWebPageOpenFailed: "Could not open the page: {error}" },
+  ja: { settingsLinksTab: "ウェブリンク", settingsResetPageUrl: "リセット先 URL", settingsResetNewsUrl: "リセット情報 URL", settingsLinksHint: "HTTP または HTTPS の URL を入力してください。空欄の場合は非表示になります。", settingsLinksInvalid: "認証情報を含まない HTTP または HTTPS の URL を入力してください。", openResetNews: "リセット情報", accountWebPageOpenFailed: "ページを開けません：{error}" },
+  ko: { settingsLinksTab: "웹 링크", settingsResetPageUrl: "재설정 페이지 URL", settingsResetNewsUrl: "재설정 소식 URL", settingsLinksHint: "HTTP 또는 HTTPS 주소를 입력하세요. 비워 두면 링크가 숨겨집니다.", settingsLinksInvalid: "계정 정보가 없는 HTTP 또는 HTTPS 주소를 입력하세요.", openResetNews: "재설정 소식", accountWebPageOpenFailed: "페이지를 열 수 없습니다: {error}" },
+};
+
 const CREDIT_EXPIRY_TRANSLATIONS = {
   "zh-CN": { settingsCreditExpiryDays: "重置卡临期提醒", settingsCreditExpiryDaysHint: "重置卡到期前多少天显示橙色标识（1–7 天）。", settingsCreditExpiryDaysInvalid: "请输入 1–7 的整数天数。" },
   "zh-TW": { settingsCreditExpiryDays: "重設卡到期提醒", settingsCreditExpiryDaysHint: "重設卡到期前多少天顯示橙色標記（1–7 天）。", settingsCreditExpiryDaysInvalid: "請輸入 1–7 的整數天數。" },
@@ -395,6 +403,7 @@ const NAV_MENU_TRANSLATIONS = {
 const TRANSLATION_SOURCES = [
   NAV_MENU_TRANSLATIONS,
   ORB_RESET_TRANSLATIONS,
+  WEB_LINK_TRANSLATIONS,
   CREDIT_EXPIRY_TRANSLATIONS,
   SETTINGS_LAYOUT_TRANSLATIONS,
   PROXY_SETTINGS_TRANSLATIONS,

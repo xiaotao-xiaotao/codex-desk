@@ -30,6 +30,8 @@ function normalizeSettings(value) {
     quotaAlertThresholds: normalizeQuotaAlertThresholds(value?.quotaAlertThresholds),
     creditExpiryDays: Number.isInteger(value?.creditExpiryDays) && value.creditExpiryDays >= 1 && value.creditExpiryDays <= 7
       ? value.creditExpiryDays : 3,
+    resetPageUrl: typeof value?.resetPageUrl === "string" ? value.resetPageUrl.trim() : "https://chatgpt.com/settings/usage",
+    resetNewsUrl: typeof value?.resetNewsUrl === "string" ? value.resetNewsUrl.trim() : "https://aihot.news/resets",
   };
 }
 

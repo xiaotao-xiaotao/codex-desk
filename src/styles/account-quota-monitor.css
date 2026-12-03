@@ -92,6 +92,10 @@
 .account-quota-list-credits-toggle { padding: 1px 4px; border: 0; border-radius: 4px; color: var(--lite-accent); background: transparent; font: inherit; line-height: inherit; white-space: nowrap; cursor: pointer; }
 .account-quota-list-credits-toggle:hover { background: var(--lite-accent-soft); }
 .account-quota-list-credits-toggle:focus-visible { outline: 2px solid var(--lite-accent); outline-offset: 2px; }
+.account-quota-reset-news { margin-inline-start: auto; padding: 3px 4px; border: 0; border-radius: 4px; color: var(--lite-accent); background: transparent; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.account-quota-reset-news::after { content: " ›"; }
+.account-quota-reset-news:hover { background: var(--lite-accent-soft); }
+.account-quota-reset-news:focus-visible { outline: 2px solid var(--lite-accent); outline-offset: 2px; }
 .account-quota-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .account-quota-avatar { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--lite-accent); background: var(--lite-accent-soft); font-size: 16px; font-weight: 800; }
 .account-quota-identity div { display: grid; gap: 3px; min-width: 0; }

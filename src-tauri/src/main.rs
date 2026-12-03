@@ -27,7 +27,6 @@ const WINDOW_WORK_AREA_MARGIN: i32 = 12;
 const COLLAPSED_WINDOW_WIDTH: f64 = 156.0;
 const COLLAPSED_WINDOW_HEIGHT: f64 = 56.0;
 const CHATGPT_BILLING_URL: &str = "https://chatgpt.com/settings/billing";
-const CODEX_USAGE_URL: &str = "https://chatgpt.com/settings/usage";
 
 #[derive(Default)]
 struct FloatWindowPlacement {
@@ -241,8 +240,16 @@ fn open_billing_page() -> Result<(), String> {
 }
 
 #[tauri::command]
-fn open_quota_reset_page() -> Result<(), String> {
-    open_external_url(CODEX_USAGE_URL, "Codex 用量页面")
+fn open_configured_web_page(url: String) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(&url).map_err(|_| "无效的网页地址".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https")
+        || parsed.host_str().is_none()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return Err("仅支持不含账号密码的 HTTP 或 HTTPS 网页地址".into());
+    }
+    open_external_url(parsed.as_str(), "网页")
 }
 
 fn open_external_url(url: &str, label: &str) -> Result<(), String> {
@@ -490,7 +497,7 @@ fn main() {
             enable_account_file_storage,
             configure_network,
             open_billing_page,
-            open_quota_reset_page,
+            open_configured_web_page,
             start_dragging,
             hide_window,
             toggle_window_maximized,

@@ -184,6 +184,16 @@
               <input id="settings-credit-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required />
             </section>
           </section>
+          <section id="settings-panel-links" class="settings-panel" data-settings-category="links" data-settings-label="settingsLinksTab" role="tabpanel" hidden>
+            <section class="settings-group">
+              <label for="settings-reset-page-url" data-settings-layout-i18n="settingsResetPageUrl">前往重置网址</label>
+              <input id="settings-reset-page-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" />
+            </section>
+            <section class="settings-group">
+              <label for="settings-reset-news-url" data-settings-layout-i18n="settingsResetNewsUrl">重置动态网址</label>
+              <input id="settings-reset-news-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" />
+            </section>
+          </section>
           <section id="settings-panel-privacy" class="settings-panel" data-settings-category="privacy" data-settings-label="settingsPrivacyTab" role="tabpanel" hidden>
             <section class="settings-group">
               <span id="settings-email-label" class="settings-group-label">邮箱显示</span>

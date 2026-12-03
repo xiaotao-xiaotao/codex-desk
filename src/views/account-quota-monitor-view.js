@@ -14,6 +14,8 @@ export function createAccountQuotaMonitorView({
   formatResetCountdown,
   getEmailVisibility = () => "show",
   getCreditExpiryDays = () => 3,
+  getResetPageUrl = () => "",
+  getResetNewsUrl = () => "",
   onToggleAlerts = async () => {},
   getAlertsEnabled = () => false,
   getAlertLevel = () => 0,
@@ -130,10 +132,10 @@ export function createAccountQuotaMonitorView({
     button.setAttribute("aria-pressed", String(enabled));
   }
 
-  async function openAccountAction(command, errorKey) {
+  async function openAccountAction(command, errorKey, args) {
     setFeedback();
     try {
-      await invoke(command);
+      await invoke(command, args);
     } catch (error) {
       setFeedback(t(errorKey, { error: String(error) }), "error");
     }
@@ -179,11 +181,23 @@ export function createAccountQuotaMonitorView({
   }
 
   function renderResetCredits(snapshot, { featured = false } = {}) {
-    if (snapshot.success && snapshot.resetCreditsError) {
+    const newsUrl = featured ? getResetNewsUrl() : "";
+    const newsLink = newsUrl ? document.createElement("button") : null;
+    if (newsLink) {
+      newsLink.type = "button";
+      newsLink.className = "account-quota-reset-news";
+      newsLink.textContent = t("openResetNews");
+      newsLink.addEventListener("click", () => void openAccountAction("open_configured_web_page", "accountWebPageOpenFailed", { url: newsUrl }));
+    }
+    if (!snapshot.success || snapshot.resetCreditsError) {
+      if (!snapshot.success && !newsLink) return null;
       const warning = document.createElement("span");
       warning.className = "account-quota-list-credits";
-      warning.textContent = t("accountQuotaResetCreditsUnavailable");
-      warning.title = snapshot.resetCreditsError;
+      if (snapshot.success) {
+        warning.textContent = t("accountQuotaResetCreditsUnavailable");
+        warning.title = snapshot.resetCreditsError;
+      }
+      if (newsLink) warning.append(newsLink);
       return warning;
     }
     const count = snapshot.resetCredits ?? snapshot.resetCreditDetails?.length ?? 0;
@@ -195,7 +209,7 @@ export function createAccountQuotaMonitorView({
       return expiryA - expiryB;
     });
     if (count <= RESET_CARD_PREVIEW_LIMIT) expandedCreditAccounts.delete(expansionKey);
-    if (!snapshot.success || count <= 0) return null;
+    if (count <= 0 && !newsUrl) return null;
 
     const footer = document.createElement("span"); footer.className = `account-quota-list-credits account-quota-credits${featured ? " account-quota-featured-credits" : ""}`;
     const title = document.createElement("strong");
@@ -215,6 +229,7 @@ export function createAccountQuotaMonitorView({
       toggle.setAttribute("aria-controls", entries.id);
       footer.append(toggle);
     }
+    if (newsLink) footer.append(newsLink);
 
     const renderEntries = () => {
       const expanded = expandedCreditAccounts.has(expansionKey);
@@ -368,12 +383,13 @@ export function createAccountQuotaMonitorView({
         const error = document.createElement("div"); error.className = "account-quota-unavailable"; error.textContent = focused.error || t("accountQuotaUnavailable"); detailWindows.append(error);
       }
       detail.append(detailWindows);
-      if (focused.selected) {
+      const resetPageUrl = getResetPageUrl();
+      if (focused.selected && resetPageUrl) {
         const resetButton = document.createElement("button");
         resetButton.type = "button";
         resetButton.className = "account-quota-featured-link";
         resetButton.textContent = t("openQuotaReset");
-        resetButton.addEventListener("click", () => void openAccountAction("open_quota_reset_page", "accountQuotaResetOpenFailed"));
+        resetButton.addEventListener("click", () => void openAccountAction("open_configured_web_page", "accountWebPageOpenFailed", { url: resetPageUrl }));
         detailActions.append(resetButton);
       }
       const detailCredits = renderResetCredits(focused, { featured: true });

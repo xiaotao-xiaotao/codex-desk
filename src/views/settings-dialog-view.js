@@ -32,6 +32,8 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
   const proxyError = document.querySelector("#settings-proxy-error");
   const refreshInterval = document.querySelector("#settings-refresh-interval");
   const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
+  const resetPageUrl = document.querySelector("#settings-reset-page-url");
+  const resetNewsUrl = document.querySelector("#settings-reset-news-url");
   const emailVisibilityOptions = [...document.querySelectorAll('input[name="emailVisibility"]')];
   const thresholdInputs = [
     document.querySelector("#settings-quota-threshold-1"),
@@ -163,6 +165,8 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
     renderProxyMode();
     refreshInterval.value = String(settings.refreshIntervalSeconds);
     creditExpiryDays.value = String(settings.creditExpiryDays);
+    resetPageUrl.value = settings.resetPageUrl;
+    resetNewsUrl.value = settings.resetNewsUrl;
     emailVisibilityOptions.forEach((input) => { input.checked = input.value === settings.emailVisibility; });
     thresholdInputs.forEach((input, index) => {
       input.value = String(settings.quotaAlertThresholds[index]);
@@ -280,6 +284,17 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
       focusField(creditExpiryDays);
       return;
     }
+    for (const input of [resetPageUrl, resetNewsUrl]) {
+      const value = input.value.trim();
+      try {
+        const url = value ? new URL(value) : null;
+        if (url && (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password)) throw new Error();
+      } catch {
+        showStatus(t("settingsLinksInvalid"), "error");
+        focusField(input);
+        return;
+      }
+    }
     setBusy(true);
     showStatus(t("settingsSaving"));
     try {
@@ -290,6 +305,8 @@ export function createSettingsDialogView({ t, getSettings, onSave, onReadStorage
         refreshIntervalSeconds: Number(refreshInterval.value),
         quotaAlertThresholds,
         creditExpiryDays: Number(creditExpiryDays.value),
+        resetPageUrl: resetPageUrl.value.trim(),
+        resetNewsUrl: resetNewsUrl.value.trim(),
       });
       showStatus(t("settingsSaved"), "success");
     } catch (error) {
