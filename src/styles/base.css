@@ -65,12 +65,20 @@ h2 { margin: 0; color: #1f2329; font-size: var(--font-section); }
 .always-on-top-button.is-active:hover { color: #0958d9; background: #d6eaff; }
 
 .dashboard-section { flex: 0 0 auto; padding: 7px 8px; border: 1px solid #e7e9ee; border-radius: 11px; background: #fff; box-shadow: 0 2px 8px rgba(31, 35, 41, .03); }
-.dashboard-error { display: flex; flex: 1 1 auto; min-height: 0; align-items: center; justify-content: center; flex-direction: column; padding: 28px; text-align: center; }
+.dashboard-error { position: relative; display: flex; flex: 1 1 auto; min-height: 0; align-items: center; justify-content: center; flex-direction: column; overflow-y: auto; padding: 24px; background: radial-gradient(ellipse 70% 16% at 10% 110%, color-mix(in srgb, var(--lite-accent) 6%, transparent) 0 99%, transparent 100%), radial-gradient(ellipse 70% 20% at 95% 115%, color-mix(in srgb, var(--lite-accent) 8%, transparent) 0 99%, transparent 100%); text-align: center; }
 .dashboard-error[hidden] { display: none; }
-.dashboard-error-icon { width: 46px; height: 46px; margin-bottom: 12px; fill: none; stroke: #cf1322; stroke-width: 1.8; stroke-linecap: round; }
-.dashboard-error h2 { margin: 0; color: #1f2937; font-size: var(--font-title); }
-.dashboard-error p { max-width: 520px; margin: 7px 0 16px; color: #637286; font-size: var(--font-body); line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
-.dashboard-retry-button { min-width: 88px; padding: 7px 16px; border: 1px solid #1677ff; border-radius: var(--control-radius); color: #fff; background: #1677ff; font: inherit; font-size: var(--font-body); font-weight: 700; cursor: pointer; }
+.dashboard-error-icon { width: 200px; max-width: 60%; height: auto; flex: 0 0 auto; margin-bottom: 12px; }
+.dashboard-error h2 { margin: 0; color: #12213d; font-size: 23px; }
+.dashboard-error p { max-width: 520px; margin: 8px 0 20px; color: #637286; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.dashboard-error-tips { display: grid; gap: 10px; box-sizing: border-box; width: min(100%, 480px); padding: 16px 20px; border: 1px solid var(--lite-border); border-radius: 12px; color: var(--lite-ink); background: var(--lite-surface); box-shadow: 0 5px 16px #1266d60a; text-align: left; font-size: 12px; line-height: 1.5; }
+.dashboard-error-tips > div { display: flex; align-items: flex-start; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.dashboard-error-tips > div[hidden] { display: none; }
+.dashboard-error-tips svg, .dashboard-error-actions svg { width: 17px; height: 17px; flex: 0 0 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard-error-tips svg { color: #1762e8; }
+#dashboard-error-reason { color: var(--lite-muted); }
+.dashboard-error-actions { margin-top: 22px; }
+.dashboard-error-actions .account-switch-trigger, .dashboard-retry-button { display: inline-flex; min-width: 140px; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border: 1px solid #b9d1fa; border-radius: 8px; color: #1762e8; background: var(--lite-surface); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dashboard-retry-button { border-color: #1677ff; color: #fff; background: linear-gradient(100deg, #348bff, #0758ed); }
 .dashboard-retry-button:hover { border-color: #4096ff; background: #4096ff; }
 .dashboard-retry-button:focus-visible { outline: 2px solid rgba(22, 119, 255, .3); outline-offset: 2px; }
 .panel.is-dashboard-unavailable .dashboard-page:not(.accounts-page),

@@ -28,7 +28,9 @@
 :root[data-theme="dark"] .status[data-kind="warning"] { color: #ffd666; }
 :root[data-theme="dark"] .primary-action-button { color: #eaf4ff; background: #1769c2; }
 :root[data-theme="dark"] .primary-action-button:hover:not(:disabled) { color: #fff; background: #2a80df; }
-:root[data-theme="dark"] .loading-overlay { color: #b8c5d3; background: rgba(16, 21, 28, .95); }
+:root[data-theme="dark"] .loading-overlay { color: #e6edf3; background: rgba(16, 21, 28, .7); }
+:root[data-theme="dark"] .loading-overlay-card { border-color: #36516f; background: #1b293b; }
+:root[data-theme="dark"] .loading-overlay-description { color: #aabbd0; }
 :root[data-theme="dark"] .loading-overlay-spinner { border-color: #294766; border-top-color: #69b1ff; }
 :root[data-theme="dark"] .settings-dialog { --settings-line: #2c3948; --settings-muted: #9aa9ba; --settings-ink: #d5dfeb; --settings-surface: #1b293b; --settings-selected: #233b58; border-color: #2a3544; color: #e6edf3; background: #151b23; box-shadow: 0 24px 80px rgba(0, 0, 0, .52); }
 :root[data-theme="dark"] .settings-dialog::backdrop { background: rgba(0, 0, 0, .58); }

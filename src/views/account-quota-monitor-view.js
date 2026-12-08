@@ -1,7 +1,8 @@
 import { displayEmail } from "../utils/email-privacy.js";
+import { isSubscriptionExpiring } from "../utils/date-formatters.js";
+import { createLoadingOverlay } from "../utils/loading-overlay.js";
 
 const QUOTA_WARNING_REMAINING_PERCENT = 20;
-const QUOTA_CRITICAL_REMAINING_PERCENT = 10;
 const RESET_CARD_PREVIEW_LIMIT = 4;
 
 /** 多账户额度监控。只接收后端脱敏快照，单账户刷新仍通过同一批查询完成。 */
@@ -32,6 +33,7 @@ export function createAccountQuotaMonitorView({
     <div class="account-quota-list-header" hidden><h2></h2><div class="account-quota-filters" role="group"></div></div>
     <div class="account-quota-list" aria-live="polite" aria-busy="false"></div>`;
   page.prepend(monitor);
+  const loadingOverlay = createLoadingOverlay({ container: page });
 
   const feedback = monitor.querySelector(".account-quota-feedback");
   const featuredHeading = monitor.querySelector(".account-quota-featured-heading h2");
@@ -54,14 +56,10 @@ export function createAccountQuotaMonitorView({
     feedback.dataset.kind = kind;
   };
 
-  const avatar = (label) => (label || "?").trim().slice(0, 1).toUpperCase();
   const percent = (value) => value != null && Number.isFinite(Number(value)) ? `${Math.round(Number(value))}%` : "—";
   const quotaStateOf = (value) => {
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) return "unavailable";
-    // 颜色与界面显示的整数百分比使用同一口径，缺失值不能误判为额度耗尽。
-    const remaining = Math.round(value);
-    if (remaining <= QUOTA_CRITICAL_REMAINING_PERCENT) return "critical";
-    return remaining <= QUOTA_WARNING_REMAINING_PERCENT ? "attention" : "healthy";
+    return "healthy";
   };
   const statusOf = (snapshot) => {
     if (!snapshot?.success) return "unavailable";
@@ -73,7 +71,7 @@ export function createAccountQuotaMonitorView({
     const card = document.createElement("div");
     card.className = "account-quota-window";
     card.classList.toggle("is-long-window", Number(window.durationMinutes) >= 1_440);
-    const alertLevel = showAlert ? getAlertLevel(window.usedPercent) : 0;
+    const alertLevel = getAlertLevel(window.usedPercent);
     if (alertLevel) card.dataset.alertLevel = String(alertLevel);
     const heading = document.createElement("div");
     heading.className = "account-quota-window-heading";
@@ -143,7 +141,16 @@ export function createAccountQuotaMonitorView({
     }
   }
 
-  function renderSubscriptionExpiry(snapshot, { featured = false } = {}) {
+  function renderQuotaError(snapshot) {
+    const error = document.createElement("div");
+    error.className = "account-quota-unavailable";
+    error.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.8a2 2 0 0 1 3.4 0l8 13.8a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-13.8ZM12 9v5m0 3h.01"/></svg><span><strong></strong><small></small></span>';
+    error.querySelector("strong").textContent = snapshot.error || t("accountQuotaUnavailable");
+    error.querySelector("small").textContent = t("accountQuotaErrorHint");
+    return error;
+  }
+
+  function renderSubscriptionExpiry(snapshot, avatar, { featured = false, card } = {}) {
     const expiry = document.createElement("span");
     expiry.className = `account-quota-subscription${featured ? " account-quota-featured-subscription" : ""}`;
     // 免费套餐没有订阅有效期，用账户类型说明替代未知提示。
@@ -160,30 +167,30 @@ export function createAccountQuotaMonitorView({
     // 有效期独立于额度查询结果；缺失时只标记未知，不推断免费或已过期。
     const valid = typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp > 0
       && !Number.isNaN(new Date(timestamp * 1_000).getTime());
-    const date = document.createElement(valid ? "time" : "span");
-    if (valid) {
-      date.className = "account-quota-date-separated";
-      date.dateTime = new Date(timestamp * 1_000).toISOString();
+    if (!valid) {
+      expiry.textContent = t("accountSubscriptionExpiryUnknown");
+      return expiry;
     }
-    // 标签直接展示完整年月日和时分，避免需要悬停才能确认到期时间。
-    date.textContent = valid
-      ? formatResetAt(timestamp)
-      : t("accountSubscriptionExpiryUnknown");
-    if (valid) {
-      expiry.classList.add("has-countdown");
-      const countdown = document.createElement("span");
-      countdown.className = "account-quota-window-reset";
-      const remainingMs = timestamp * 1_000 - Date.now();
-      if (!renewing && remainingMs > 0 && remainingMs <= getSubscriptionExpiryDays() * 24 * 60 * 60 * 1_000) {
-        countdown.classList.add("is-expiring");
-      }
-      countdown.textContent = timestamp * 1_000 <= Date.now()
-        ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired")
-        : t(renewing ? "accountSubscriptionRenewalCountdown" : "accountSubscriptionExpiryCountdown", { value: formatRelativeCountdown(timestamp) });
-      expiry.append(countdown);
+    const countdown = document.createElement("time");
+    countdown.className = "account-quota-avatar-countdown";
+    countdown.dateTime = new Date(timestamp * 1_000).toISOString();
+    if (!featured) countdown.title = formatResetAt(timestamp);
+    avatar.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+    const status = timestamp * 1_000 <= Date.now()
+      ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired")
+      : t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatRelativeCountdown(timestamp) });
+    countdown.textContent = timestamp * 1_000 <= Date.now() ? status : formatRelativeCountdown(timestamp);
+    if (!featured) avatar.title += `\n${status} · ${formatResetAt(timestamp)}`;
+    avatar.append(countdown);
+    if (featured) {
+      const ribbon = document.createElement("time");
+      ribbon.className = "account-quota-featured-expiry";
+      ribbon.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+      ribbon.dateTime = countdown.dateTime;
+      ribbon.textContent = t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatResetAt(timestamp) });
+      card.append(ribbon);
     }
-    expiry.append(date);
-    return expiry;
+    return null;
   }
 
   function renderResetCredits(snapshot, { featured = false } = {}) {
@@ -279,6 +286,8 @@ export function createAccountQuotaMonitorView({
   // 顶部仅展示当前登录，其他账户列表只读，避免点击后错标为“当前登录”。
   function renderList() {
     const pending = queryState === "pending" || queryState === "loading";
+    if (pending && !snapshots.length) loadingOverlay.show(t("readingLocalData"), t("loadingQuotaDescription"));
+    else loadingOverlay.hide();
     // 未读到当前账户前不展示标题；有缓存时刷新仍保留已有账户与标题。
     featuredHeadingContainer.hidden = !snapshots.some((snapshot) => snapshot.selected);
     list.setAttribute("aria-busy", String(pending));
@@ -318,13 +327,13 @@ export function createAccountQuotaMonitorView({
       button.setAttribute("aria-pressed", String(key === selectedPlan));
     });
     if (!snapshots.length) {
+      if (pending) return;
       const empty = document.createElement("div");
       empty.className = "account-quota-empty";
       empty.innerHTML = `<strong></strong><p></p>`;
-      empty.classList.toggle("is-loading", pending);
-      empty.querySelector("strong").textContent = t(pending ? "accountQuotaRefreshing" : queryState === "error" ? "accountQuotaUnavailable" : "accountQuotaNoAccounts");
+      empty.querySelector("strong").textContent = t(queryState === "error" ? "accountQuotaUnavailable" : "accountQuotaNoAccounts");
       empty.querySelector("p").hidden = queryState === "error";
-      empty.querySelector("p").textContent = t(pending ? "accountQuotaMonitorHint" : "accountQuotaNoAccountsHint");
+      empty.querySelector("p").textContent = t("accountQuotaNoAccountsHint");
       featured.append(empty);
       return;
     }
@@ -346,23 +355,18 @@ export function createAccountQuotaMonitorView({
       const detailIdentity = document.createElement("div");
       detailIdentity.className = "account-quota-identity";
       const detailAvatar = document.createElement("span");
-      detailAvatar.className = "account-quota-avatar";
-      detailAvatar.textContent = avatar(focused.label);
+      detailAvatar.className = "account-quota-list-avatar";
+      detailAvatar.dataset.plan = focused.planType?.trim().toLowerCase() || "";
+      detailAvatar.textContent = focused.planType?.trim() || t("accountPlanUnavailable");
+      detailAvatar.title = `${t("accountPlan")}：${detailAvatar.textContent}`;
       const detailName = document.createElement("div");
       detailName.innerHTML = `<div class="account-quota-featured-name"><strong></strong></div><div class="account-quota-featured-meta"><span class="account-quota-featured-email"></span><span class="account-quota-featured-badge"></span></div>`;
       detailName.querySelector("strong").textContent = focused.label;
       detailName.querySelector("strong").title = focused.label;
       detailName.querySelector(".account-quota-featured-email").textContent = displayEmail(focused.email || t("accountsEmailUnknown"), getEmailVisibility());
       const detailBadge = detailName.querySelector(".account-quota-featured-badge");
-      if (focused.success) {
-        const detailPlan = document.createElement("span");
-        detailPlan.className = "account-quota-featured-plan";
-        const planName = focused.planType || t("accountPlanUnavailable");
-        detailPlan.textContent = planName;
-        detailBadge.append(detailPlan);
-      }
-      const subscriptionExpiry = renderSubscriptionExpiry(focused, { featured: true });
-      if (subscriptionExpiry.hasChildNodes()) detailBadge.append(subscriptionExpiry);
+      const subscriptionExpiry = renderSubscriptionExpiry(focused, detailAvatar, { featured: true, card: detail });
+      if (subscriptionExpiry) detailBadge.append(subscriptionExpiry);
       detailIdentity.append(detailAvatar, detailName);
       detailHeader.append(detailIdentity);
       const detailActions = document.createElement("div");
@@ -376,7 +380,7 @@ export function createAccountQuotaMonitorView({
         subscriptionActiveUntil: focused.subscriptionActiveUntil,
       })));
       else {
-        const error = document.createElement("div"); error.className = "account-quota-unavailable"; error.textContent = focused.error || t("accountQuotaUnavailable"); detailWindows.append(error);
+        detailWindows.append(renderQuotaError(focused));
       }
       detail.append(detailWindows);
       const newsUrl = getResetNewsUrl();
@@ -406,12 +410,20 @@ export function createAccountQuotaMonitorView({
       const row = document.createElement("div");
       row.className = `account-quota-list-row${snapshot.success ? "" : " is-unavailable"}`;
       const rowIdentity = document.createElement("span"); rowIdentity.className = "account-quota-list-identity";
-      const rowAvatar = document.createElement("i"); rowAvatar.textContent = avatar(snapshot.label);
+      const rowAvatar = document.createElement("i");
+      const planName = snapshot.planType?.trim() || t("accountPlanUnavailable");
+      rowAvatar.className = "account-quota-list-avatar";
+      rowAvatar.dataset.plan = snapshot.planType?.trim().toLowerCase() || "";
+      rowAvatar.textContent = planName;
+      rowAvatar.title = `${t("accountPlan")}：${planName}`;
       const rowText = document.createElement("span"); rowText.innerHTML = `<span class="account-quota-list-name"><strong></strong></span><small></small>`;
       rowText.querySelector("strong").textContent = snapshot.label;
       rowText.querySelector("strong").title = snapshot.label;
       rowText.querySelector("small").textContent = displayEmail(snapshot.email || t("accountsEmailUnknown"), getEmailVisibility());
-      rowText.append(renderSubscriptionExpiry(snapshot));
+      if (snapshot.planType?.trim().toLowerCase() !== "free") {
+        const subscriptionExpiry = renderSubscriptionExpiry(snapshot, rowAvatar);
+        if (subscriptionExpiry) rowText.append(subscriptionExpiry);
+      }
       rowIdentity.append(rowAvatar, rowText);
       const quotaDetails = document.createElement("span"); quotaDetails.className = "account-quota-list-details";
       const mini = document.createElement("span"); mini.className = "account-quota-list-mini";
@@ -421,7 +433,10 @@ export function createAccountQuotaMonitorView({
         .slice(0, 2);
       listWindows.forEach((window) => {
         const item = document.createElement("span"); item.className = "account-quota-list-mini-item";
+        item.classList.toggle("is-long-window", Number(window.durationMinutes) >= 1_440);
         item.dataset.state = quotaStateOf(window.remainingPercent);
+        const alertLevel = getAlertLevel(window.usedPercent);
+        if (alertLevel) item.dataset.alertLevel = String(alertLevel);
         const percentLabel = document.createElement("strong"); percentLabel.textContent = `${formatQuotaWindow(window.durationMinutes)} ${percent(window.remainingPercent)}`;
         const bar = document.createElement("i"); bar.style.setProperty("--mini-progress", `${item.dataset.state === "unavailable" ? 0 : window.remainingPercent}%`);
         const resetLabel = document.createElement("small");
@@ -440,16 +455,9 @@ export function createAccountQuotaMonitorView({
       });
       row.append(rowIdentity);
       if (snapshot.success) {
-        const plan = document.createElement("span"); plan.className = "account-quota-list-plan";
-        const planName = snapshot.planType || t("accountPlanUnavailable");
-        plan.textContent = planName;
-        plan.title = `${t("accountPlan")}：${planName}`;
-        rowText.querySelector(".account-quota-subscription").prepend(plan);
         row.append(quotaDetails);
       } else {
-        const state = document.createElement("span"); state.className = "account-quota-list-state is-unavailable"; state.textContent = t("accountQuotaUnavailable");
-        state.title = snapshot.error || t("accountQuotaUnavailable");
-        row.append(state);
+        row.append(renderQuotaError(snapshot));
       }
       const resetCredits = renderResetCredits(snapshot);
       if (resetCredits) row.append(resetCredits);

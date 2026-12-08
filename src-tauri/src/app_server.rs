@@ -14,10 +14,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum DaemonStatus {
-    Stopped,
-    NotRunning,
-    Started,
-    AlreadyRunning,
+    Restarted,
 }
 
 #[derive(Deserialize)]
@@ -36,9 +33,8 @@ pub async fn apply_auth_change(
         .await
         .map_err(|_| "账户保存任务中断，请检查当前登录状态")??;
 
-    // stop 的 JSON 区分 stopped / notRunning，避免把原本未运行的服务启动。
-    // 状态异常时跳过 start；凭据已经落盘，必须单独报告服务状态而非回滚登录。
-    let (restarted, restart_error) = match restart_if_running(cli_path).await {
+    // 凭据已经落盘，服务重启失败时单独报告，不回滚登录。
+    let (restarted, restart_error) = match run_daemon_command(cli_path, "restart").await {
         Ok(restarted) => (restarted, None),
         Err(error) => (false, Some(error)),
     };
@@ -53,22 +49,10 @@ pub async fn apply_auth_change(
     })
 }
 
-async fn restart_if_running(cli_path: Option<&Path>) -> Result<bool, String> {
-    match run_daemon_command(cli_path, "stop").await? {
-        DaemonStatus::NotRunning => return Ok(false),
-        DaemonStatus::Stopped => {}
-        _ => return Err("Codex 服务停止状态异常，已跳过启动，请手动检查服务".into()),
-    }
-    match run_daemon_command(cli_path, "start").await? {
-        DaemonStatus::Started | DaemonStatus::AlreadyRunning => Ok(true),
-        _ => Err("Codex 服务启动状态异常，请手动检查服务".into()),
-    }
-}
-
 async fn run_daemon_command(
     cli_path: Option<&Path>,
     operation: &str,
-) -> Result<DaemonStatus, String> {
+) -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     let mut command = {
         let executable = cli_path.unwrap_or_else(|| Path::new("codex.cmd"));
@@ -113,7 +97,7 @@ async fn run_daemon_command(
         ));
     }
     serde_json::from_slice::<DaemonOutput>(&output.stdout)
-        .map(|output| output.status)
+        .map(|output| matches!(output.status, DaemonStatus::Restarted))
         .map_err(|_| {
             format!("无法识别 Codex app-server daemon {operation} 返回的服务状态，请手动检查服务")
         })

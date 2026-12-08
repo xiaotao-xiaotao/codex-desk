@@ -391,11 +391,10 @@ impl AccountStore {
     ) -> Result<(), String> {
         let refreshed = normalized_auth(refreshed)?;
         validate_same_identity(&target.auth, &refreshed)?;
-        if target.selected {
-            if let Ok(current) = self.read_current().and_then(|auth| normalized_auth(&auth)) {
-                if current == target.auth {
-                    write_json(&self.home.join("auth.json"), &refreshed)?;
-                }
+        // 查询期间账户可能已切换；凭据仍匹配时同步续期结果，避免丢失轮换令牌。
+        if let Ok(current) = self.read_current().and_then(|auth| normalized_auth(&auth)) {
+            if current == target.auth {
+                write_json(&self.home.join("auth.json"), &refreshed)?;
             }
         }
         let mut store = self.load()?;
@@ -691,16 +690,9 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn switch_preserves_daemon_state_and_reports_partial_failure() {
+    fn switch_restarts_daemon_and_reports_partial_failure() {
         tauri::async_runtime::block_on(async {
-            for (stop_status, fail) in [
-                ("stopped", ""),
-                ("notRunning", ""),
-                ("stopped", "stop"),
-                ("stopped", "start"),
-                ("invalid", ""),
-                ("started", ""),
-            ] {
+            for (restart_status, fail) in [("restarted", ""), ("invalid", ""), ("restarted", "restart")] {
                 let (dir, store) = setup();
                 write_json(&store.home.join("auth.json"), &auth("a", "refresh-a")).unwrap();
                 let target = store.save_current("目标账户").unwrap().accounts[0]
@@ -708,9 +700,9 @@ mod tests {
                     .clone();
                 write_json(&store.home.join("auth.json"), &auth("b", "refresh-b")).unwrap();
                 let executable = dir.path().join("fake cli.cmd");
-                // 只使用临时目录中的假 CLI；stop/start 都必须读到已提交的目标凭据。
+                // 只使用临时目录中的假 CLI，重启时必须读到已提交的目标凭据。
                 fs::write(&executable, format!(
-                    "@echo off\r\nfindstr /C:\"refresh-a\" \"%~dp0codex\\auth.json\" >nul\r\nif errorlevel 1 exit /b 9\r\necho %*>>\"%~dp0daemon.log\"\r\nif \"%3\"==\"{fail}\" exit /b 1\r\nif \"%3\"==\"stop\" (\r\n echo {{\"status\":\"{stop_status}\"}}\r\n exit /b 0\r\n)\r\necho {{\"status\":\"started\"}}\r\nexit /b 0\r\n"
+                    "@echo off\r\nfindstr /C:\"refresh-a\" \"%~dp0codex\\auth.json\" >nul\r\nif errorlevel 1 exit /b 9\r\necho %*>>\"%~dp0daemon.log\"\r\nif \"%3\"==\"{fail}\" exit /b 1\r\necho {{\"status\":\"{restart_status}\"}}\r\nexit /b 0\r\n"
                 )).unwrap();
                 let outcome =
                     crate::app_server::apply_auth_change(store.clone(), target, Some(&executable))
@@ -723,22 +715,14 @@ mod tests {
                     .accounts
                     .iter()
                     .any(|account| account.selected));
-                assert_eq!(
-                    outcome.restarted,
-                    stop_status == "stopped" && fail.is_empty()
-                );
-                if fail.is_empty() && matches!(stop_status, "stopped" | "notRunning") {
+                assert_eq!(outcome.restarted, restart_status == "restarted" && fail.is_empty());
+                if fail.is_empty() && restart_status == "restarted" {
                     assert!(outcome.restart_error.is_none());
                 } else {
                     assert!(outcome.restart_error.is_some());
                 }
                 let log = fs::read_to_string(dir.path().join("daemon.log")).unwrap();
-                let expected = if fail == "stop" || stop_status != "stopped" {
-                    vec!["app-server daemon stop"]
-                } else {
-                    vec!["app-server daemon stop", "app-server daemon start"]
-                };
-                assert_eq!(log.lines().map(str::trim).collect::<Vec<_>>(), expected);
+                assert_eq!(log.lines().map(str::trim).collect::<Vec<_>>(), vec!["app-server daemon restart"]);
 
                 fs::remove_file(dir.path().join("daemon.log")).unwrap();
                 assert!(crate::app_server::apply_auth_change(
@@ -798,6 +782,19 @@ mod tests {
         assert!(store
             .persist_refreshed_auth(&target, &auth("b", "wrong-account"))
             .is_err());
+    }
+
+    #[test]
+    fn renewal_updates_account_activated_during_query() {
+        let (_dir, store) = setup();
+        write_json(&store.home.join("auth.json"), &auth("a", "original")).unwrap();
+        store.save_current("个人").unwrap();
+        write_json(&store.home.join("auth.json"), &auth("b", "other")).unwrap();
+        let target = store.quota_targets().unwrap().into_iter().find(|target| target.account_id == "a").unwrap();
+        assert!(!target.selected);
+        store.activate(&target.id).unwrap();
+        store.persist_refreshed_auth(&target, &auth("a", "rotated")).unwrap();
+        assert_eq!(store.read_current().unwrap()["tokens"]["refresh_token"], "rotated");
     }
 
     #[test]

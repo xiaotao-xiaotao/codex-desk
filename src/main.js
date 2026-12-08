@@ -122,6 +122,9 @@ const accountQuotaMonitorView = createAccountQuotaMonitorView({
 const accountSwitchView = createAccountSwitchView({
   t,
   invoke,
+  formatQuotaWindow,
+  formatRelativeCountdown,
+  getAlertLevel: quotaAlerts.getAlertLevel,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,
   getBrowserPath: () => settingsController.getSettings().browserPath,
   onOpen: () => setDashboardSection("accounts"),
@@ -134,7 +137,7 @@ const accountSwitchView = createAccountSwitchView({
   onAccountsChanged: () => refreshController.refreshQuota(),
   onAfterSwitch: async ({ changed }) => {
     refreshController.resumeAfterAccountChange(changed);
-    await refreshController.refreshQuota();
+    void refreshController.refreshQuota();
     restartAutoRefreshTimer();
   },
 });
@@ -170,20 +173,19 @@ function renderDashboardAvailability() {
   panel.classList.toggle("is-dashboard-unavailable", dashboardUnavailable);
   dashboardError.hidden = !dashboardUnavailable || activeDashboardSection === "accounts";
   dashboardErrorTitle.textContent = t("dashboardUnavailableTitle");
-  const details = [t("dashboardUnavailableDescription")];
-  if (dashboardRetryStatus?.error) {
-    details.push(t("dashboardUnavailableReason", { error: dashboardRetryStatus.error }));
-  }
-  if (dashboardRetryStatus) {
-    details.push(t("dashboardUnavailableRetry", dashboardRetryStatus));
-  }
-  dashboardErrorDescription.textContent = details.join("\n");
-  dashboardRetry.textContent = t("dashboardRetry");
+  dashboardErrorDescription.textContent = t("dashboardUnavailableDescription");
+  const retry = dashboardError.querySelector("#dashboard-error-retry");
+  retry.hidden = !dashboardRetryStatus;
+  retry.querySelector("span").textContent = dashboardRetryStatus ? t("dashboardUnavailableRetry", dashboardRetryStatus) : "";
+  const reason = dashboardError.querySelector("#dashboard-error-reason");
+  reason.hidden = !dashboardRetryStatus?.error;
+  reason.querySelector("span").textContent = dashboardRetryStatus?.error ? t("dashboardUnavailableReason", { error: dashboardRetryStatus.error }) : "";
+  dashboardRetry.querySelector("span").textContent = t("dashboardRetry");
   if (!dashboardUnavailable) setDashboardSection(activeDashboardSection);
 }
 
 async function retryDashboard() {
-  dashboardLoadingOverlay.show(t("readingLocalData"));
+  dashboardLoadingOverlay.show(t("readingLocalData"), t("loadingQuotaDescription"));
   try {
     await refreshController.refreshQuota({ manual: true });
   } finally {
@@ -198,6 +200,7 @@ refreshController = createRefreshController({
   // 新账户识别共用已有刷新周期，手动刷新也同步检查，不额外启动轮询。
   refreshAccount: () => accountSwitchView.checkCurrentAccount(),
   accountQuotaView: accountQuotaMonitorView,
+  onSnapshotsChange: (snapshots) => accountSwitchView.setQuotas(snapshots),
   setStatus,
   onRefreshingChange: (isRefreshing) => {
     setRefreshIconButtonLoading(refreshButton, isRefreshing);
@@ -353,7 +356,7 @@ function applyLanguage() {
   accountSwitchView.updateLanguage();
   accountQuotaMonitorView.updateLanguage();
   if (dashboardLoadingOverlay.isVisible()) {
-    dashboardLoadingOverlay.setMessage(t("readingLocalData"));
+    dashboardLoadingOverlay.setMessage(t("readingLocalData"), t("loadingQuotaDescription"));
   }
   renderQuotaAlertStatus();
   orb.title = t("orbTitle");

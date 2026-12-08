@@ -45,12 +45,12 @@
 }
 
 :is(.account-quota-window, .quota-orb) { --quota-color: var(--lite-accent); }
-:is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="1"] { --quota-color: var(--alert-color-1, #986000); }
-:is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="2"] { --quota-color: var(--alert-color-2, #b94e00); }
-:is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="3"] { --quota-color: var(--alert-color-3, #cf1322); }
-:root[data-theme="dark"] :is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="1"] { --quota-color: var(--alert-color-1, #ffc069); }
-:root[data-theme="dark"] :is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="2"] { --quota-color: var(--alert-color-2, #ff9c6e); }
-:root[data-theme="dark"] :is(.account-quota-window, .quota-orb, .settings-threshold-color)[data-alert-level="3"] { --quota-color: var(--alert-color-3, #ff7875); }
+:is(.account-quota-window, .account-quota-list-mini-item, .accounts-row-quota, .quota-orb, .settings-threshold-color)[data-alert-level="1"] { --quota-color: var(--alert-color-1, #986000); }
+:is(.account-quota-window, .account-quota-list-mini-item, .accounts-row-quota, .quota-orb, .settings-threshold-color)[data-alert-level="2"] { --quota-color: var(--alert-color-2, #b94e00); }
+:is(.account-quota-window, .account-quota-list-mini-item, .accounts-row-quota, .quota-orb, .settings-threshold-color)[data-alert-level="3"] { --quota-color: var(--alert-color-3, #cf1322); }
+:root[data-theme="dark"] :is(.account-quota-window, .account-quota-list-mini-item, .accounts-row-quota, .quota-orb, .settings-threshold-color)[data-alert-level="1"] { --quota-color: var(--alert-color-1, #ffc069); }
+:root[data-theme="dark"] :is(.account-quota-window, .account-quota-list-mini-item, .accounts-row-quota, .quota-orb, .settings-threshold-color)[data-alert-level="2"] { --quota-color: var(--alert-color-2, #ff9c6e); }
+:root[data-theme="dark"] :is(.account-quota-window, .account-quota-list-mini-item, .accounts-row-quota, .quota-orb, .settings-threshold-color)[data-alert-level="3"] { --quota-color: var(--alert-color-3, #ff7875); }
 
 .panel-header {
   min-height: 54px;

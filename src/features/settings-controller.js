@@ -32,9 +32,9 @@ function normalizeSettings(value) {
     quotaAlertButtonColor: /^#[0-9a-f]{6}$/i.test(value?.quotaAlertButtonColor ?? "") ? value.quotaAlertButtonColor.toLowerCase() : null,
     creditExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.creditExpiryColor ?? "") ? value.creditExpiryColor.toLowerCase() : null,
     subscriptionExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.subscriptionExpiryColor ?? "") ? value.subscriptionExpiryColor.toLowerCase() : null,
-    creditExpiryDays: Number.isInteger(value?.creditExpiryDays) && value.creditExpiryDays >= 1 && value.creditExpiryDays <= 7
+    creditExpiryDays: Number.isInteger(value?.creditExpiryDays) && value.creditExpiryDays >= 1 && value.creditExpiryDays <= 15
       ? value.creditExpiryDays : 3,
-    subscriptionExpiryDays: Number.isInteger(value?.subscriptionExpiryDays) && value.subscriptionExpiryDays >= 1 && value.subscriptionExpiryDays <= 7
+    subscriptionExpiryDays: Number.isInteger(value?.subscriptionExpiryDays) && value.subscriptionExpiryDays >= 1 && value.subscriptionExpiryDays <= 15
       ? value.subscriptionExpiryDays : 3,
     resetPageUrl: typeof value?.resetPageUrl === "string" ? value.resetPageUrl.trim() : "https://chatgpt.com/settings/usage",
     resetNewsUrl: typeof value?.resetNewsUrl === "string" ? value.resetNewsUrl.trim() : "https://aihot.news/resets",

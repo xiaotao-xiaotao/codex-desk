@@ -18,6 +18,7 @@ export function createRefreshController({
   getAutoRefreshIntervalMs,
   onAutoRefreshScheduleChange,
   onRetryStatusChange,
+  onSnapshotsChange = () => {},
 }) {
   // 温和增加重试间隔；上限不能短于用户选择的正常刷新间隔。
   const MAX_AUTO_REFRESH_BACKOFF_MS = 5 * 60 * 1_000;
@@ -30,7 +31,6 @@ export function createRefreshController({
   let latestRefreshError = "";
   let accountChangePaused = false;
   let accountVersion = 0;
-  let refreshFinished = null;
 
   function scheduleNextAutoRefresh(delayMs) {
     nextAutoRefreshAt = Date.now() + delayMs;
@@ -94,8 +94,6 @@ export function createRefreshController({
       latestRefreshError = "";
     }
     const version = accountVersion;
-    let finish;
-    refreshFinished = new Promise((resolve) => { finish = resolve; });
     refreshing = true;
     onRefreshingChange(true);
     // 首次进入首页已有内容区加载提示；后续刷新在底部显示查询状态。
@@ -112,6 +110,7 @@ export function createRefreshController({
       // 空账户列表应保留登录引导，有成功结果时应保留可用账户的额度。
       hasAvailableQuotas = snapshots.length === 0 || snapshots.some((snapshot) => snapshot.success);
       accountQuotaView.setSnapshots(snapshots);
+      onSnapshotsChange(snapshots);
       if (snapshots.length === 0) {
         latestQuota = null;
         latestQuotaSyncedAt = null;
@@ -163,26 +162,27 @@ export function createRefreshController({
       scheduleNextAutoRefresh(retryDelayMs());
       onAvailabilityChange(hasAvailableQuotas);
     } finally {
-      refreshing = false;
-      finish();
-      refreshFinished = null;
-      onRefreshingChange(false);
-      renderSyncedStatus();
+      if (version === accountVersion) {
+        refreshing = false;
+        onRefreshingChange(false);
+        renderSyncedStatus();
+      }
     }
   }
 
   return {
-    pauseForAccountChange: async () => {
+    pauseForAccountChange: () => {
       accountChangePaused = true;
       ++accountVersion;
-      // 等待旧刷新退出，防止 finally 与新账户刷新争用同一个状态。
-      if (refreshFinished) await refreshFinished;
+      refreshing = false;
+      onRefreshingChange(false);
     },
     resumeAfterAccountChange: (changed) => {
       if (changed) {
         latestQuota = null; latestQuotaSyncedAt = null;
         quotaView.render({ windows: [] });
         accountQuotaView.clear();
+        onSnapshotsChange([]);
         consecutiveRefreshFailures = 0; latestRefreshError = "";
       }
       accountChangePaused = false;

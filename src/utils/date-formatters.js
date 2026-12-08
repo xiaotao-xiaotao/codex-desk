@@ -2,6 +2,11 @@
  * 额度重置时间统一使用 Unix 秒。
  * 在此统一归一化，避免各个视图自行判断时间单位和语言区域。
  */
+export function isSubscriptionExpiring(timestamp, renewing, days, now = Date.now()) {
+  const remaining = timestamp * 1_000 - now;
+  return !renewing && Number.isFinite(remaining) && remaining > 0 && remaining <= days * 24 * 60 * 60 * 1_000;
+}
+
 export function createDateFormatters({ getLocale, t }) {
   const format = (date) => new Intl.DateTimeFormat(getLocale(), {
     year: "numeric",

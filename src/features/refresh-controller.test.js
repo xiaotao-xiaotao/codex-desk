@@ -1,13 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRefreshController } from "./refresh-controller.js";
+import { isSubscriptionExpiring } from "../utils/date-formatters.js";
+
+test("订阅临期按配置天数判断，不将续费或已到期视为临期", () => {
+  const now = 1_700_000_000_000;
+  const timestamp = now / 1000 + 3 * 24 * 60 * 60;
+  assert.equal(isSubscriptionExpiring(timestamp, false, 3, now), true);
+  assert.equal(isSubscriptionExpiring(timestamp, false, 2, now), false);
+  assert.equal(isSubscriptionExpiring(timestamp, true, 3, now), false);
+  assert.equal(isSubscriptionExpiring(now / 1000, false, 3, now), false);
+});
 
 globalThis.document = {
   createElement: () => ({ textContent: "" }),
   createTextNode: (textContent) => ({ textContent }),
 };
 
-function setup(read, t = (key) => key) {
+function setup(read, t = (key) => key, onSnapshotsChange = () => {}) {
   const calls = [];
   const state = { snapshots: [], rendered: null, notified: [], error: null };
   const status = {
@@ -33,6 +43,7 @@ function setup(read, t = (key) => key) {
     onRefreshingChange: () => {},
     onAvailabilityChange: (available) => { state.available = available; },
     onRetryStatusChange: (retryStatus) => { state.retryStatus = retryStatus; },
+    onSnapshotsChange,
     statusElement: status,
     t,
     getAutoRefreshIntervalMs: () => 180_000,
@@ -65,6 +76,16 @@ test("每轮只查询一次，顶部、列表、提醒使用同一快照；其�
   assert.equal(state.notified[0], snapshot);
   assert.equal(controller.getLatestQuotaSyncedAt(), 1_700_000_000_000);
   assert.equal(status.dataset.kind, "normal");
+});
+
+test("账户管理页复用刷新快照，切换时清除旧数据", async () => {
+  const updates = [];
+  const snapshots = [current()];
+  const { controller } = setup(() => snapshots, (key) => key, (items) => updates.push(items));
+  await controller.refreshQuota();
+  controller.pauseForAccountChange();
+  controller.resumeAfterAccountChange(true);
+  assert.deepEqual(updates, [snapshots, []]);
 });
 
 test("当前账户失败时底部保持失败，重置计时器和其他账户成功都不能伪装已同步", async (context) => {
@@ -143,20 +164,27 @@ test("无账户时停止自动刷新，添加账户后恢复", async (context) =
   assert.ok(controller.getNextAutoRefreshDelayMs() > 0);
 });
 
-test("重叠刷新只发一次请求，账户切换前的旧结果不会覆盖新账户", async () => {
-  let resolve;
-  const pending = new Promise((done) => { resolve = done; });
-  const { controller, state, calls } = setup(() => pending);
+test("切换不等待旧刷新，旧结果不能覆盖新账户或结束新刷新", async () => {
+  let resolveOld, resolveNew;
+  const pending = [new Promise((done) => { resolveOld = done; }), new Promise((done) => { resolveNew = done; })];
+  const { controller, state, calls } = setup(() => pending.shift());
   const first = controller.refreshQuota();
   await controller.refreshQuota();
   assert.equal(calls.length, 1);
-  const paused = controller.pauseForAccountChange();
-  resolve([current()]);
-  await Promise.all([first, paused]);
+  controller.pauseForAccountChange();
+  controller.resumeAfterAccountChange(true);
+  const second = controller.refreshQuota();
+  assert.equal(calls.length, 2);
+  resolveOld([current()]);
+  await first;
   assert.equal(controller.getLatestQuota(), null);
   assert.equal(state.notified.length, 0);
-  controller.resumeAfterAccountChange(true);
-  assert.deepEqual(state.snapshots, []);
+  assert.equal(controller.isRefreshing(), true);
+  const updated = current({ id: "new" });
+  resolveNew([updated]);
+  await second;
+  assert.equal(controller.getLatestQuota(), updated);
+  assert.equal(controller.isRefreshing(), false);
 });
 
 test("批量调用失败会结束加载并进入可重试状态", async (context) => {

@@ -86,15 +86,24 @@
           </aside>
           <div class="dashboard-workspace">
             <section id="dashboard-error" class="dashboard-error" aria-live="assertive" hidden>
-              <svg class="dashboard-error-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.9 8.5a10.4 10.4 0 0 1 14.2 0M7.8 11.4a6.3 6.3 0 0 1 8.4 0M10.7 14.4a2.2 2.2 0 0 1 2.6 0" />
-                <path d="M12 18.2h.01" />
+              <svg class="dashboard-error-icon" viewBox="0 0 260 150" aria-hidden="true">
+                <path fill="#dce9ff" d="M46 68a25 25 0 0 1 21-25 28 28 0 0 1 47-6 25 25 0 0 1 25 26v9H47a24 24 0 0 1-1-4Zm93 37a30 30 0 0 1 51-22 26 26 0 1 1 10 50h-61Z"/>
+                <g fill="#f4f8ff" stroke="#80a8ef" stroke-width="5" stroke-linejoin="round"><path d="M87 55q2-9 11-9h97q9 0 8 9l-8 68H79Z"/><path d="M63 123h132v3q0 9-10 9H74q-11 0-11-12Z"/></g>
+                <g fill="none" stroke="#80a8ef" stroke-width="5" stroke-linecap="round"><path d="M112 77q24-21 48 0M120 86q16-14 32 0M128 95q8-7 16 0"/><path d="M136 104h.1"/></g>
+                <circle cx="165" cy="105" r="12" fill="#f75c63"/><path d="m161 101 8 8m0-8-8 8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="m214 41 5-6m0 15 7-2m-8 11 7 2" fill="none" stroke="#f97b73" stroke-width="3" stroke-linecap="round"/>
               </svg>
               <h2 id="dashboard-error-title"></h2>
               <p id="dashboard-error-description"></p>
+              <div class="dashboard-error-tips">
+                <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0M9 15a4 4 0 0 1 6 0M12 18h.01"/></svg><span data-i18n="dashboardCheckNetwork"></span></div>
+                <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z M9 12l2 2 4-4"/></svg><span data-i18n="dashboardCheckProxy"></span></div>
+                <div id="dashboard-error-retry"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span></span></div>
+                <div id="dashboard-error-reason"><span></span></div>
+              </div>
               <div class="dashboard-error-actions">
-                <button id="dashboard-retry" class="dashboard-retry-button" type="button"></button>
-                <button id="account-switch-recovery" class="account-switch-trigger" data-open-account-switch type="button"><span data-i18n="accountsManage">切换账户</span></button>
+                <button id="dashboard-retry" class="dashboard-retry-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 9a7 7 0 0 1 12-2l3 5M4 12l3 5a7 7 0 0 0 12-2"/></svg><span></span></button>
+                <button id="account-switch-recovery" class="account-switch-trigger" data-open-account-switch type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2Z"/></svg><span data-i18n="accountsManage">切换账户</span></button>
               </div>
             </section>
 
@@ -182,13 +191,13 @@
             </section>
             <section class="settings-group settings-expiry-row">
               <div class="settings-expiry-heading"><label for="settings-credit-expiry-days" data-settings-layout-i18n="settingsCreditExpiryDays">重置卡临期提醒</label>
-              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示提醒标识（1–7 天）。</p>
-              </div><div class="settings-expiry-control"><input id="settings-credit-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-credit-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="重置卡临期提醒颜色" /></div>
+              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示提醒标识（1–15 天）。</p>
+              </div><div class="settings-expiry-control"><input id="settings-credit-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-credit-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="重置卡临期提醒颜色" /></div>
             </section>
             <section class="settings-group settings-expiry-row">
               <div class="settings-expiry-heading"><label for="settings-subscription-expiry-days" data-settings-layout-i18n="settingsSubscriptionExpiryDays">会员临期提醒</label>
-              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">会员到期前多少天显示提醒标识（1–7 天）。</p>
-              </div><div class="settings-expiry-control"><input id="settings-subscription-expiry-days" type="number" min="1" max="7" step="1" value="3" aria-describedby="settings-subscription-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-subscription-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="会员临期提醒颜色" /></div>
+              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">会员到期前多少天显示提醒标识（1–15 天）。</p>
+              </div><div class="settings-expiry-control"><input id="settings-subscription-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-subscription-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-subscription-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="会员临期提醒颜色" /></div>
             </section>
             <section class="settings-group settings-expiry-row">
               <div class="settings-expiry-heading"><label for="settings-alert-button-color" data-settings-layout-i18n="settingsAlertButtonColor">提醒按钮配色</label><p id="settings-alert-button-color-hint" class="settings-hint" data-settings-layout-i18n="settingsAlertButtonColorHint">设置首页提醒开启后的按钮颜色。</p></div>

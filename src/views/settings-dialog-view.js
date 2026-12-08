@@ -284,8 +284,9 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   expiryColorInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-expiry-control").style.setProperty("--preview-color", input.value)));
   thresholdInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-threshold-item").style.setProperty("--threshold-progress", `${Math.min(100, Math.max(0, Number(input.value) || 0))}%`)));
   [creditExpiryDays, subscriptionExpiryDays].forEach((input) => input.addEventListener("input", () => {
-    if (Number(input.value) > 7) input.value = "7";
-    input.closest(".settings-expiry-control").style.setProperty("--expiry-progress", `${Math.min(7, Math.max(0, Number(input.value) || 0)) / 7 * 100}%`);
+    const max = Number(input.max);
+    if (Number(input.value) > max) input.value = input.max;
+    input.closest(".settings-expiry-control").style.setProperty("--expiry-progress", `${Math.min(max, Math.max(0, Number(input.value) || 0)) / max * 100}%`);
   }));
   proxyModes.forEach((input) => input.addEventListener("change", renderProxyMode));
   proxyUrl.addEventListener("input", () => {
