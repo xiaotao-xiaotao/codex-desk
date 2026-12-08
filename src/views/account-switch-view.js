@@ -190,12 +190,14 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
   function setFeedback(key, values = {}, kind = "success", target = action ? dialogFeedback : pageFeedback) {
     window.clearTimeout(feedbackTimer);
     feedbackTimer = null;
+    const switchResult = ["accountsSwitchToast", "accountsSwitched", "accountsRestartFailed", "accountsSyncFailed"].includes(key);
     // 弹窗操作的提示只属于当前弹窗，不同步到背后的账户列表。
     notice = key ? { key, values, kind, target } : null;
     feedbacks.forEach((feedback) => {
       const visible = notice && feedback === target;
       feedback.hidden = !visible;
       feedback.dataset.kind = kind;
+      feedback.classList.toggle("is-switch-result", visible && switchResult);
       feedback.classList.toggle("is-switch-toast", visible && key === "accountsSwitchToast");
       feedback.textContent = visible ? t(key, values) : "";
       if (visible && key === "accountsSwitchToast") {
@@ -204,8 +206,8 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         feedback.append(name);
       }
     });
-    // 常规成功提示自动收起；错误和待处理的服务状态保留，方便用户处理。
-    if (notice && kind === "success" && !action) {
+    // 切换结果和常规成功提示自动收起，其他待处理信息保留。
+    if (notice && !action && (kind === "success" || switchResult)) {
       feedbackTimer = window.setTimeout(() => setFeedback(null), SUCCESS_NOTICE_DURATION_MS);
     }
   }
@@ -377,8 +379,8 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         for (const window of windows) {
           const column = document.createElement("div");
           column.className = "accounts-row-quota";
-          column.innerHTML = `${icon(Number(window.durationMinutes) >= 1440 ? "calendar" : "clock")}<span><small></small><strong></strong><i class="accounts-row-quota-meter" aria-hidden="true"></i></span>`;
-          column.querySelector("small").textContent = formatQuotaWindow(window.durationMinutes);
+          column.innerHTML = `<small>${icon(Number(window.durationMinutes) >= 1440 ? "calendar" : "clock")}<span></span></small><strong></strong><i class="accounts-row-quota-meter" aria-hidden="true"></i>`;
+          column.querySelector("small span").textContent = formatQuotaWindow(window.durationMinutes);
           const value = Number(window.remainingPercent);
           column.querySelector("strong").textContent = window.remainingPercent != null && Number.isFinite(value) ? `${Math.round(value)}%` : "—";
           column.querySelector("i").style.setProperty("--mini-progress", `${window.remainingPercent != null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0}%`);

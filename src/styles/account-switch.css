@@ -101,7 +101,7 @@
 .accounts-page .accounts-empty p { grid-column: 2; max-width: none; margin: 0; }
 
 .accounts-page-header > .accounts-feedback { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(360px, 100%); max-height: min(240px, 40vh); margin: 0; padding: 10px 14px; overflow-y: auto; box-shadow: 0 8px 24px #18365b24; }
-.accounts-page-header > .accounts-feedback[data-kind="success"] { position: fixed; z-index: 100; top: 16px; right: auto; left: 50%; max-width: min(360px, calc(100vw - 32px)); padding: 8px 14px; border-radius: 8px; text-align: center; transform: translateX(-50%); }
+.accounts-page-header > .accounts-feedback[data-kind="success"], .accounts-page-header > .accounts-feedback.is-switch-result { position: fixed; z-index: 100; top: 16px; right: auto; left: 50%; max-width: min(360px, calc(100vw - 32px)); padding: 8px 14px; border-radius: 8px; text-align: center; transform: translateX(-50%); }
 .accounts-page-header > .accounts-feedback.is-switch-toast:not([hidden]) { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; column-gap: 10px; text-align: left; }
 .accounts-page-header > .accounts-feedback.is-switch-toast::before { grid-row: 1 / 3; display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; color: white; background: var(--lite-accent); content: "✓"; font-weight: 700; }
 .accounts-page-header > .accounts-feedback.is-switch-toast strong { grid-column: 2; color: var(--accounts-ink); overflow-wrap: anywhere; }
@@ -146,17 +146,17 @@
 .accounts-row-person { display: grid; gap: 5px; min-width: 0; }
 .accounts-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .accounts-row-name { min-width: 0; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.accounts-row-quotas { display: flex; min-width: 0; color: var(--accounts-muted); font-size: 11px; }
-.accounts-row-quota { display: flex; flex: 1 1 0; align-items: flex-start; gap: 7px; min-width: 0; padding: 0 10px; border-left: 1px solid var(--accounts-line); color: #1762e8; }
-.accounts-row-quota > span, .accounts-row-subscription > span { display: grid; gap: 4px; min-width: 0; }
+.accounts-row-quotas { display: flex; gap: 12px; min-width: 0; margin-left: -20px; padding-left: 16px; border-left: 1px solid var(--accounts-line); color: var(--accounts-muted); font-size: 11px; }
+.accounts-row-quota { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; flex: 1 1 0; min-width: 0; }
+.accounts-row-subscription > span { display: grid; gap: 4px; min-width: 0; }
 .accounts-row-quota small, .accounts-row-subscription small { color: var(--accounts-muted); font-size: 11px; white-space: nowrap; }
-.accounts-row-quota strong { font-size: 17px; line-height: 1; }
-.accounts-row-quota strong { color: var(--quota-color, var(--lite-accent)); }
-.accounts-row-quota > span { flex: 1; }
-.accounts-row-quota-meter { display: block; width: 100%; height: 6px; border-radius: 5px; background: linear-gradient(to right, var(--quota-color, var(--lite-accent)) var(--mini-progress), var(--lite-border) var(--mini-progress)); }
+.accounts-row-quota small { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.accounts-page .accounts-row-quota small svg { flex: 0 0 14px; width: 14px; height: 14px; color: var(--lite-accent); }
+.accounts-row-quota strong { color: var(--quota-color, var(--lite-accent)); font-size: 15px; line-height: 1; }
+.accounts-row-quota-meter { grid-column: 1 / -1; display: block; width: 100%; height: 6px; border-radius: 5px; background: linear-gradient(to right, var(--quota-color, var(--lite-accent)) var(--mini-progress), var(--lite-border) var(--mini-progress)); }
 .accounts-row-subscription { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--accounts-muted); font-size: 11px; }
 .accounts-page .accounts-row-subscription > svg { width: 15px; height: 15px; flex: 0 0 15px; color: inherit; }
-.accounts-row-quota > svg, .accounts-row-subscription > svg { color: var(--lite-accent); }
+.accounts-row-subscription > svg { color: var(--lite-accent); }
 .accounts-row-subscription strong { color: var(--accounts-ink); font-size: 11px; overflow-wrap: anywhere; }
 .accounts-row-subscription strong.accounts-subscription-date { color: var(--accounts-muted); font-size: 12px; font-weight: 400; line-height: 1.2; }
 .accounts-row-subscription.is-expiring, .accounts-row-subscription.is-expiring strong.accounts-subscription-date { color: var(--subscription-expiry-color, #d46b08); }

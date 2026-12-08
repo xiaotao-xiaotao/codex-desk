@@ -174,11 +174,22 @@ jobs:
             }
             body.push(`## ${heading}`, '', ...notes.map(note => `- ${note}`), '');
           }
-          if (version === '2.0.0-lite.2') {
+          if (version === '2.0.0-lite.4') {
             // 固定引用发布标签中的截图，避免分支更新后历史版本展示不同界面。
             const imageBase = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/raw/refs/tags/${encodeURIComponent(process.env.GITHUB_REF_NAME)}/docs/screenshots`;
             body.push('## 界面预览 / Screenshots', '', '截图使用虚构账户和额度数据。 / Screenshots use fictional accounts and quota data.', '');
-            for (const [label, file] of [['悬浮额度球', 'quota-orb-light-zh.png'], ['悬浮额度球（深色）', 'quota-orb-dark-en.png'], ['账户用量', 'dashboard-light-zh.png'], ['账户管理', 'accounts-zh.png'], ['账户登录', 'account-login-zh.png'], ['设置', 'settings-connection-zh.png']]) {
+            const screenshots = [
+              ['额度首页（亮色） / Dashboard (light)', 'dashboard-light-zh.png'],
+              ['额度首页（暗色） / Dashboard (dark)', 'dashboard-dark-en.png'],
+              ['账户管理 / Accounts', 'accounts-zh.png'],
+              ['账户登录 / Account sign-in', 'account-login-zh.png'],
+              ['常规设置 / General settings', 'settings-connection-zh.png'],
+              ['提醒设置 / Alert settings', 'settings-alerts-zh.png'],
+              ['网页链接 / Web links', 'settings-links-zh.png'],
+              ['悬浮额度球 / Floating indicator', 'quota-orb-light-zh.png'],
+              ['悬浮额度球（暗色） / Floating indicator (dark)', 'quota-orb-dark-en.png'],
+            ];
+            for (const [label, file] of screenshots) {
               body.push(`![${label}](${imageBase}/${file})`, '');
             }
           }

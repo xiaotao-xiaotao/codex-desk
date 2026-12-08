@@ -1,31 +1,46 @@
 {
-  "version": "2.0.0-lite.3",
-  "publishedAt": "2026-11-27",
+  "version": "2.0.0-lite.4",
+  "publishedAt": "2026-12-08",
   "releaseNotes": {
     "zh-CN": [
-      "账户额度列表支持按套餐筛选，并优化主界面和侧栏布局。",
-      "账户切换时显示进度，方便了解当前状态。",
-      "修复 Windows 悬浮球展开时的画面拉伸，并修复图标变更后未触发重新构建的问题。"
+      "重新整理额度首页：当前登录与其他账户分区展示，账户信息、额度百分比、进度条及重置时间布局更紧凑；免费账户展示对应的额度窗口。",
+      "优化账户管理列表：头像显示套餐和订阅倒计时，邮箱下方展示订阅日期；额度百分比配合进度条，当前账户通过左侧标识区分。",
+      "账户额度列表按订阅时间排序，并支持查看订阅日期与倒计时；会员临期提醒的天数和颜色可在设置中调整。",
+      "重置卡显示总数及逐张到期时间，按到期时间排序；支持展开更多卡片，并可设置临期提醒天数和颜色。",
+      "调整亮色与暗色主题的头像、图标、按钮和间距；账户切换及设置保存采用轻量提示，额度查询展示加载状态。",
+      "常规设置新增窗口宽度和高度、自动重试间隔上限及退避倍数；连续失败按配置的倍数重试，实际间隔受上限约束。",
+      "支持配置重置页面、重置动态和授权网址；可选择已检测到的浏览器，在登录时选择浏览器即可开始授权。",
+      "本机偏好设置保存至配置文件；邮箱可选择完整显示、脱敏显示或完全隐藏，同时优化网络代理和多语言设置界面。",
+      "改进账户切换后的同步与状态反馈；额度或订阅信息缺失时显示未知。"
     ],
     "zh-TW": [
-      "帳戶額度清單支援按方案篩選，並改善主畫面和側欄版面。",
-      "切換帳戶時顯示進度，方便了解目前狀態。",
-      "修復 Windows 浮動球展開時的畫面拉伸，以及圖示變更後未觸發重新建置的問題。"
+      "重新整理額度首頁和帳戶管理版面，顯示套餐、訂閱倒數、額度進度條及重設時間。",
+      "帳戶按訂閱時間排序；重設卡按到期時間排列，支援設定會員和重設卡臨期提醒。",
+      "新增視窗尺寸、重試間隔上限及退避倍數設定，改善淺色與深色主題及操作提示。",
+      "支援設定網頁連結與授權瀏覽器，偏好儲存於本機，並可完整顯示、遮罩或隱藏電子郵件。"
     ],
     "en": [
-      "Filter the account quota list by plan, with improvements to the main screen and sidebar layout.",
-      "Account switching now shows progress.",
-      "Fixed stretched visuals when expanding the floating indicator on Windows and ensured icon changes trigger a rebuild."
+      "Redesigned the quota dashboard with separate current and saved account sections, compact account details, quota progress bars, reset times, and the appropriate quota window for free accounts.",
+      "Updated account management with plan avatars, subscription countdowns and dates, quota progress bars, and a left-side marker for the current account.",
+      "Sort the account quota list by subscription date and display subscription countdowns, with configurable expiry reminder days and colors.",
+      "Show reset card totals and individual expiration dates in expiry order, with expandable details and configurable reminder days and colors.",
+      "Refined avatars, icons, buttons, and spacing in light and dark themes; account switching and settings saves use lightweight notifications, and quota queries show a loading state.",
+      "Configure window width and height, the maximum automatic retry interval, and retry backoff multipliers. Consecutive retries follow the configured multipliers and interval limit.",
+      "Configure reset, reset news, and authorization links; select a detected browser and start authorization directly from the login browser menu.",
+      "Store local preferences in the configuration file and choose whether to show, mask, or completely hide email addresses; improved proxy and multilingual settings.",
+      "Improved account switching, synchronization, and status feedback. Missing quota or subscription information is shown as unknown."
     ],
     "ja": [
-      "アカウントのクォータ一覧をプランで絞り込めるようにし、メイン画面とサイドバーのレイアウトを改善しました。",
-      "アカウントの切り替え中に進行状況を表示します。",
-      "Windows でフローティング表示を展開した際の画面の引き伸ばしと、アイコン変更時に再ビルドされない問題を修正しました。"
+      "クォータ画面とアカウント管理画面を整理し、使用率、リセット時刻、サブスクリプション期限を表示します。",
+      "アカウントとリセットカードを期限順に表示し、期限通知の日数と色を設定できます。",
+      "ウィンドウサイズ、自動再試行の上限と倍率を設定でき、明暗テーマと通知を改善しました。",
+      "リンクと認証用ブラウザーを設定でき、メールアドレスの表示・マスク・非表示を選択できます。"
     ],
     "ko": [
-      "계정 한도 목록을 요금제로 필터링할 수 있으며 메인 화면과 사이드바 구성을 개선했습니다.",
-      "계정을 전환하는 동안 진행 상태를 표시합니다.",
-      "Windows에서 플로팅 표시를 펼칠 때 화면이 늘어나는 문제와 아이콘 변경 시 다시 빌드되지 않는 문제를 수정했습니다."
+      "할당량 대시보드와 계정 관리 화면을 정리하고 사용량, 재설정 시간 및 구독 만료일을 표시합니다.",
+      "계정과 재설정 카드를 만료 순으로 표시하고 만료 알림 기간과 색상을 설정할 수 있습니다.",
+      "창 크기, 자동 재시도 상한과 배율을 설정할 수 있으며 밝은 테마와 어두운 테마를 개선했습니다.",
+      "웹 링크와 인증 브라우저를 설정하고 이메일 주소를 표시, 일부 숨김 또는 완전히 숨길 수 있습니다."
     ]
   }
 }

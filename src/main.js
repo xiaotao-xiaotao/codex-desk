@@ -139,8 +139,12 @@ const accountSwitchView = createAccountSwitchView({
   onAccountsChanged: () => refreshController.refreshQuota(),
   onAfterSwitch: async ({ changed }) => {
     refreshController.resumeAfterAccountChange(changed);
-    void refreshController.refreshQuota();
-    restartAutoRefreshTimer();
+    try {
+      await refreshController.refreshQuota();
+      if (changed && !refreshController.getLatestQuota()?.windows?.length) throw new Error("Account quota unavailable");
+    } finally {
+      restartAutoRefreshTimer();
+    }
   },
 });
 let pendingWindowResize = false;
