@@ -1,6 +1,7 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
 import { displayEmail } from "../utils/email-privacy.js";
-import { populateBrowserOptions, chooseBrowserOption } from "../utils/browser-options.js";
+import { populateBrowserOptions } from "../utils/browser-options.js";
+import { compactAvatarCountdown, isSubscriptionExpiring } from "../utils/date-formatters.js";
 
 const ICONS = {
   switch: '<path d="M4 8h15l-3-3M20 16H5l3 3"/>',
@@ -23,7 +24,7 @@ const SUCCESS_NOTICE_DURATION_MS = 4000;
 const LOGIN_POLL_INTERVAL_MS = 1000;
 
 /** 只接收账户摘要；所有名称/邮箱通过 textContent 渲染，凭据不进入 DOM。 */
-export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRelativeCountdown, getAlertLevel = () => 0, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
+export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatResetAt, formatRelativeCountdown, getSubscriptionExpiryDays = () => 3, getAlertLevel = () => 0, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
   const page = document.querySelector("#accounts-section");
   const navigation = document.querySelector("#nav-accounts");
   const newAccountBadge = navigation.querySelector(".accounts-new-badge");
@@ -195,7 +196,13 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       const visible = notice && feedback === target;
       feedback.hidden = !visible;
       feedback.dataset.kind = kind;
+      feedback.classList.toggle("is-switch-toast", visible && key === "accountsSwitchToast");
       feedback.textContent = visible ? t(key, values) : "";
+      if (visible && key === "accountsSwitchToast") {
+        const name = document.createElement("strong");
+        name.textContent = values.name;
+        feedback.append(name);
+      }
     });
     // 常规成功提示自动收起；错误和待处理的服务状态保留，方便用户处理。
     if (notice && kind === "success" && !action) {
@@ -329,33 +336,52 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       list.append(empty);
       return;
     }
-    for (const account of snapshot.accounts) {
+    const validTimestamp = (value) => Number.isFinite(value) && value > 0 && !Number.isNaN(new Date(value * 1000).getTime());
+    const ordered = snapshot.accounts.map((account) => {
+      const quota = quotas.find((item) => item.id === account.id);
+      const renewing = validTimestamp(quota?.subscriptionRenewsAt);
+      const timestamp = renewing ? quota.subscriptionRenewsAt : quota?.subscriptionActiveUntil;
+      return { account, quota, renewing, timestamp: quota?.planType?.trim().toLowerCase() !== "free" && validTimestamp(timestamp) ? timestamp : null };
+    }).sort((a, b) => (a.timestamp ?? Infinity) - (b.timestamp ?? Infinity));
+    for (const { account, quota, renewing, timestamp } of ordered) {
       const row = document.createElement("article");
       row.className = `accounts-row${account.selected ? " is-selected" : ""}`;
-      row.innerHTML = `<div class="accounts-row-identity"><span class="accounts-row-avatar"><span class="account-quota-list-avatar"></span><span class="accounts-selected-badge" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span></span><div class="accounts-row-person"><strong class="accounts-row-name"></strong><div class="accounts-row-meta"><span class="accounts-row-email">${icon("mail")}<span></span></span></div></div></div><div class="accounts-row-quotas"></div><div class="accounts-row-subscription"></div><div class="accounts-row-actions"></div>`;
-      const quota = quotas.find((item) => item.id === account.id);
+      row.innerHTML = `<div class="accounts-row-identity"><span class="accounts-row-avatar"><span class="account-quota-list-avatar"></span></span><div class="accounts-row-person"><strong class="accounts-row-name"></strong><div class="accounts-row-meta"><span class="accounts-row-email">${icon("mail")}<span></span></span></div><div class="accounts-row-subscription"></div></div></div><div class="accounts-row-quotas"></div><div class="accounts-row-actions"></div>`;
       const avatar = row.querySelector(".account-quota-list-avatar");
       avatar.dataset.plan = quota?.planType?.trim().toLowerCase() || "";
       avatar.textContent = quota?.planType?.trim() || t("accountPlanUnavailable");
+      if (timestamp !== null) {
+        const countdown = document.createElement("span");
+        countdown.className = "account-quota-avatar-countdown";
+        countdown.textContent = compactAvatarCountdown(timestamp * 1_000 <= Date.now()
+          ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired")
+          : formatRelativeCountdown(timestamp));
+        avatar.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+        avatar.append(countdown);
+      }
       row.querySelector("strong").textContent = account.label;
       row.querySelector("strong").title = account.label;
       const email = row.querySelector(".accounts-row-email");
       email.hidden = getEmailVisibility() === "hide";
       email.querySelector("span").textContent = displayEmail(account.email, getEmailVisibility()) || "—";
       email.title = getEmailVisibility() === "show" ? account.email ?? "" : "";
-      const badge = row.querySelector(".accounts-selected-badge");
-      badge.hidden = !account.selected;
-      badge.setAttribute("aria-label", t("accountsSelected"));
+      if (account.selected) {
+        const selected = document.createElement("span");
+        selected.className = "visually-hidden";
+        selected.textContent = t("accountsSelected");
+        row.querySelector(".accounts-row-person").append(selected);
+      }
       const quotaColumns = row.querySelector(".accounts-row-quotas");
       const windows = [...(quota?.windows || [])].sort((a, b) => (a.durationMinutes || 0) - (b.durationMinutes || 0)).slice(0, 2);
       if (quota?.success && windows.length) {
         for (const window of windows) {
           const column = document.createElement("div");
           column.className = "accounts-row-quota";
-          column.innerHTML = `${icon(Number(window.durationMinutes) >= 1440 ? "calendar" : "clock")}<span><small></small><strong></strong></span>`;
+          column.innerHTML = `${icon(Number(window.durationMinutes) >= 1440 ? "calendar" : "clock")}<span><small></small><strong></strong><i class="accounts-row-quota-meter" aria-hidden="true"></i></span>`;
           column.querySelector("small").textContent = formatQuotaWindow(window.durationMinutes);
           const value = Number(window.remainingPercent);
           column.querySelector("strong").textContent = window.remainingPercent != null && Number.isFinite(value) ? `${Math.round(value)}%` : "—";
+          column.querySelector("i").style.setProperty("--mini-progress", `${window.remainingPercent != null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0}%`);
           const alertLevel = getAlertLevel(window.usedPercent);
           if (alertLevel) column.dataset.alertLevel = String(alertLevel);
           quotaColumns.append(column);
@@ -364,17 +390,13 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         quotaColumns.textContent = t("accountQuotaUnavailable");
       }
       const subscription = row.querySelector(".accounts-row-subscription");
-      subscription.innerHTML = `${icon("diamond")}<span><strong></strong><small></small></span>`;
+      subscription.innerHTML = `${icon("diamond")}<span><strong></strong></span>`;
       const label = subscription.querySelector("strong");
-      const renewing = Number.isFinite(quota?.subscriptionRenewsAt) && quota.subscriptionRenewsAt > 0;
-      const timestamp = renewing ? quota.subscriptionRenewsAt : quota?.subscriptionActiveUntil;
       if (avatar.dataset.plan === "free") label.textContent = t("accountFreePlanDescription");
-      else if (Number.isFinite(timestamp) && timestamp > 0 && !Number.isNaN(new Date(timestamp * 1000).getTime())) {
-        const heading = subscription.querySelector("small");
-        heading.textContent = t(renewing ? "accountSubscriptionRenewalLabel" : "accountMembershipExpiryLabel");
-        label.textContent = timestamp * 1000 <= Date.now() ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired") : formatRelativeCountdown(timestamp);
-        label.classList.add("accounts-subscription-countdown");
-        label.before(heading);
+      else if (timestamp !== null) {
+        label.textContent = formatResetAt(timestamp);
+        label.classList.add("accounts-subscription-date");
+        subscription.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
       } else label.textContent = t("accountSubscriptionExpiryUnknown");
       const actions = row.querySelector(".accounts-row-actions");
       const switchButton = document.createElement("button");
@@ -431,9 +453,9 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         catch { syncFailed = true; }
         showList();
         setFeedback(
-          result.restartError ? "accountsRestartFailed" : syncFailed ? "accountsSyncFailed" : result.restarted ? "accountsRestarted" : "accountsSwitched",
-          { error: result.restartError },
-          result.restartError || syncFailed ? "pending" : "success",
+          result.restartError ? "accountsRestartFailed" : syncFailed ? "accountsSyncFailed" : result.restarted ? "accountsSwitchToast" : "accountsSwitched",
+          { error: result.restartError, name: account.label },
+          result.restartError || syncFailed || !result.restarted ? "pending" : "success",
         );
       } else {
         const commands = { save: "save_current_account", rename: "rename_saved_account", remove: "remove_saved_account", enable: "enable_account_file_storage" };
@@ -604,12 +626,9 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
     finally { browser.disabled = false; }
   });
   find(".accounts-login-methods").addEventListener("change", () => { setFeedback(null); renderEditor(); });
-  find(".accounts-login-browser-select").addEventListener("change", async (event) => {
-    const select = event.currentTarget;
-    select.disabled = true;
-    try { selectedBrowser = await chooseBrowserOption(select, invoke, t, selectedBrowser); }
-    catch (error) { select.value = selectedBrowser; setFeedback("accountsFailed", { error: String(error) }, "error"); }
-    finally { select.disabled = false; if (action?.kind === "login") renderEditor(); }
+  find(".accounts-login-browser-select").addEventListener("change", (event) => {
+    selectedBrowser = event.currentTarget.value;
+    if (action?.kind === "login" && !busy && !loginSession) editor.requestSubmit();
   });
   find(".accounts-device-copy").addEventListener("click", async () => {
     if (!loginSession?.userCode || busy) return;

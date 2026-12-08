@@ -1,9 +1,17 @@
 import { displayEmail } from "../utils/email-privacy.js";
-import { isSubscriptionExpiring } from "../utils/date-formatters.js";
+import { isSubscriptionExpiring, compactAvatarCountdown } from "../utils/date-formatters.js";
 import { createLoadingOverlay } from "../utils/loading-overlay.js";
 
 const QUOTA_WARNING_REMAINING_PERCENT = 20;
 const RESET_CARD_PREVIEW_LIMIT = 4;
+
+const validSubscriptionTime = (value) => typeof value === "number" && Number.isFinite(value) && value > 0
+  && !Number.isNaN(new Date(value * 1_000).getTime());
+const subscriptionTime = (snapshot) => {
+  if (typeof snapshot.planType === "string" && snapshot.planType.trim().toLowerCase() === "free") return Infinity;
+  const timestamp = validSubscriptionTime(snapshot.subscriptionRenewsAt) ? snapshot.subscriptionRenewsAt : snapshot.subscriptionActiveUntil;
+  return validSubscriptionTime(timestamp) ? timestamp : Infinity;
+};
 
 /** 多账户额度监控。只接收后端脱敏快照，单账户刷新仍通过同一批查询完成。 */
 export function createAccountQuotaMonitorView({
@@ -162,34 +170,32 @@ export function createAccountQuotaMonitorView({
       return expiry;
     }
     if (!featured) expiry.title = t("accountSubscriptionExpiryHint");
-    const renewing = typeof snapshot.subscriptionRenewsAt === "number" && Number.isFinite(snapshot.subscriptionRenewsAt) && snapshot.subscriptionRenewsAt > 0 && !Number.isNaN(new Date(snapshot.subscriptionRenewsAt * 1_000).getTime());
+    const renewing = validSubscriptionTime(snapshot.subscriptionRenewsAt);
     const timestamp = renewing ? snapshot.subscriptionRenewsAt : snapshot.subscriptionActiveUntil;
     // 有效期独立于额度查询结果；缺失时只标记未知，不推断免费或已过期。
-    const valid = typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp > 0
-      && !Number.isNaN(new Date(timestamp * 1_000).getTime());
+    const valid = validSubscriptionTime(timestamp);
     if (!valid) {
       expiry.textContent = t("accountSubscriptionExpiryUnknown");
       return expiry;
     }
-    const countdown = document.createElement("time");
-    countdown.className = "account-quota-avatar-countdown";
-    countdown.dateTime = new Date(timestamp * 1_000).toISOString();
-    if (!featured) countdown.title = formatResetAt(timestamp);
     avatar.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
     const status = timestamp * 1_000 <= Date.now()
       ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired")
+      : !featured && !renewing ? formatRelativeCountdown(timestamp)
       : t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatRelativeCountdown(timestamp) });
-    countdown.textContent = timestamp * 1_000 <= Date.now() ? status : formatRelativeCountdown(timestamp);
+    const ribbon = document.createElement("time");
+    ribbon.className = "account-quota-featured-expiry";
+    ribbon.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+    ribbon.dateTime = new Date(timestamp * 1_000).toISOString();
+    ribbon.textContent = featured || renewing
+      ? t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatResetAt(timestamp) })
+      : formatResetAt(timestamp);
+    const countdown = document.createElement("span");
+    countdown.className = "account-quota-avatar-countdown";
+    countdown.textContent = compactAvatarCountdown(timestamp * 1_000 <= Date.now() ? status : formatRelativeCountdown(timestamp));
     if (!featured) avatar.title += `\n${status} · ${formatResetAt(timestamp)}`;
     avatar.append(countdown);
-    if (featured) {
-      const ribbon = document.createElement("time");
-      ribbon.className = "account-quota-featured-expiry";
-      ribbon.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
-      ribbon.dateTime = countdown.dateTime;
-      ribbon.textContent = t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatResetAt(timestamp) });
-      card.append(ribbon);
-    }
+    card.append(ribbon);
     return null;
   }
 
@@ -222,16 +228,20 @@ export function createAccountQuotaMonitorView({
     const countBadge = document.createElement("span");
     countBadge.className = "account-quota-credits-count";
     countBadge.textContent = t("accountQuotaResetCardsCount", { count });
-    footer.append(title, countBadge);
+    const summary = featured ? footer : document.createElement("span");
+    if (!featured) { summary.className = "account-quota-credits-summary"; footer.append(summary); }
+    summary.append(title, countBadge);
     const entries = document.createElement("span"); entries.className = "account-quota-list-credit-entries";
     entries.id = `account-quota-${featured ? "featured" : "list"}-credits-${snapshot.id}`;
-    footer.append(entries);
+    const details = featured ? footer : document.createElement("span");
+    if (!featured) { details.className = "account-quota-credit-details"; footer.append(details); }
+    details.append(entries);
     const toggle = count > RESET_CARD_PREVIEW_LIMIT ? document.createElement("button") : null;
     if (toggle) {
       toggle.type = "button";
       toggle.className = "account-quota-list-credits-toggle";
       toggle.setAttribute("aria-controls", entries.id);
-      footer.append(toggle);
+      details.append(toggle);
     }
 
     const renderEntries = () => {
@@ -249,7 +259,8 @@ export function createAccountQuotaMonitorView({
         if (validExpiry) {
           const countdown = expiresAt * 1_000 <= Date.now()
             ? t("accountSubscriptionExpired")
-            : t("accountSubscriptionExpiryCountdown", { value: formatRelativeCountdown(expiresAt) });
+            : featured ? t("accountSubscriptionExpiryCountdown", { value: formatRelativeCountdown(expiresAt) })
+            : formatRelativeCountdown(expiresAt);
           const description = document.createElement("span");
           description.className = "account-quota-credit-description";
           const remainingMs = expiresAt * 1_000 - Date.now();
@@ -337,8 +348,7 @@ export function createAccountQuotaMonitorView({
       featured.append(empty);
       return;
     }
-    const rank = (snapshot) => !snapshot.success ? 3 : statusOf(snapshot) === "attention" ? 2 : 1;
-    const ordered = [...snapshots].sort((a, b) => Number(b.selected) - Number(a.selected) || rank(a) - rank(b) || a.label.localeCompare(b.label));
+    const ordered = [...snapshots].sort((a, b) => Number(b.selected) - Number(a.selected) || subscriptionTime(a) - subscriptionTime(b) || a.label.localeCompare(b.label));
     const focused = ordered.find((item) => item.selected);
     if (!focused) {
       const empty = document.createElement("div");
@@ -421,7 +431,7 @@ export function createAccountQuotaMonitorView({
       rowText.querySelector("strong").title = snapshot.label;
       rowText.querySelector("small").textContent = displayEmail(snapshot.email || t("accountsEmailUnknown"), getEmailVisibility());
       if (snapshot.planType?.trim().toLowerCase() !== "free") {
-        const subscriptionExpiry = renderSubscriptionExpiry(snapshot, rowAvatar);
+        const subscriptionExpiry = renderSubscriptionExpiry(snapshot, rowAvatar, { card: rowText });
         if (subscriptionExpiry) rowText.append(subscriptionExpiry);
       }
       rowIdentity.append(rowAvatar, rowText);

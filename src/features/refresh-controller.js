@@ -16,12 +16,12 @@ export function createRefreshController({
   statusElement,
   t,
   getAutoRefreshIntervalMs,
+  getRetryMaxIntervalMs = () => 300_000,
   onAutoRefreshScheduleChange,
   onRetryStatusChange,
   onSnapshotsChange = () => {},
 }) {
   // 温和增加重试间隔；上限不能短于用户选择的正常刷新间隔。
-  const MAX_AUTO_REFRESH_BACKOFF_MS = 5 * 60 * 1_000;
   const AUTO_REFRESH_RETRY_MULTIPLIERS = [1, 1.5, 2, 3, 5];
   let latestQuota = null;
   let latestQuotaSyncedAt = null;
@@ -40,7 +40,7 @@ export function createRefreshController({
   function retryDelayMs() {
     const baseDelay = Math.max(1_000, Number(getAutoRefreshIntervalMs()) || 60_000);
     const retryIndex = Math.min(Math.max(0, consecutiveRefreshFailures - 1), AUTO_REFRESH_RETRY_MULTIPLIERS.length - 1);
-    const maximumDelay = Math.max(baseDelay, MAX_AUTO_REFRESH_BACKOFF_MS);
+    const maximumDelay = Math.max(baseDelay, Number(getRetryMaxIntervalMs()) || 300_000);
     return Math.min(baseDelay * AUTO_REFRESH_RETRY_MULTIPLIERS[retryIndex], maximumDelay);
   }
 

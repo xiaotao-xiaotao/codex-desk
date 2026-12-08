@@ -17,7 +17,7 @@ globalThis.document = {
   createTextNode: (textContent) => ({ textContent }),
 };
 
-function setup(read, t = (key) => key, onSnapshotsChange = () => {}) {
+function setup(read, t = (key) => key, onSnapshotsChange = () => {}, getRetryMaxIntervalMs = () => 300_000) {
   const calls = [];
   const state = { snapshots: [], rendered: null, notified: [], error: null };
   const status = {
@@ -47,11 +47,31 @@ function setup(read, t = (key) => key, onSnapshotsChange = () => {}) {
     statusElement: status,
     t,
     getAutoRefreshIntervalMs: () => 180_000,
+    getRetryMaxIntervalMs,
   });
   return { controller, state, status, calls };
 }
 
 const current = (overrides = {}) => ({ id: "current", accountId: "workspace", selected: true, success: true, queriedAt: 1_700_000_000, windows: [{ remainingPercent: 70 }], ...overrides });
+
+test("连续失败按倍率退避并遵守自定义上限，手动重试重置次数", async (context) => {
+  context.mock.method(console, "error", () => {});
+  context.mock.method(Date, "now", () => 1_700_000_000_000);
+  let maximum = 600_000;
+  const { controller } = setup(() => { throw new Error("timeout"); }, undefined, undefined, () => maximum);
+  for (const expected of [180_000, 270_000, 360_000, 540_000, 600_000]) {
+    await controller.refreshQuota();
+    assert.equal(controller.getNextAutoRefreshDelayMs(), expected);
+  }
+  maximum = 300_000;
+  controller.resetAutoRefreshSchedule();
+  assert.equal(controller.getNextAutoRefreshDelayMs(), 300_000);
+  maximum = 60_000;
+  controller.resetAutoRefreshSchedule();
+  assert.equal(controller.getNextAutoRefreshDelayMs(), 180_000);
+  await controller.refreshQuota({ manual: true });
+  assert.equal(controller.getNextAutoRefreshDelayMs(), 180_000);
+});
 
 test("同步状态将套餐名称首字母大写，且不修改账户数据", async () => {
   let planType;

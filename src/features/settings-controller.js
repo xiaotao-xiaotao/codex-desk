@@ -3,6 +3,7 @@ import { readPreference, writePreference } from "../utils/browser-storage.js";
 const SETTINGS_STORAGE_KEY = "codex-desk-settings";
 const DEFAULT_REFRESH_INTERVAL_SECONDS = 180;
 const REFRESH_INTERVAL_OPTIONS = new Set([180, 300, 600, 1_200]);
+const RETRY_MAX_INTERVAL_OPTIONS = new Set([300, 600, 1_200, 1_800, 3_600]);
 export const DEFAULT_QUOTA_ALERT_THRESHOLDS = Object.freeze([80, 90, 100]);
 
 export function normalizeQuotaAlertThresholds(value) {
@@ -27,6 +28,9 @@ function normalizeSettings(value) {
     refreshIntervalSeconds: REFRESH_INTERVAL_OPTIONS.has(refreshIntervalSeconds)
       ? refreshIntervalSeconds
       : DEFAULT_REFRESH_INTERVAL_SECONDS,
+    retryMaxIntervalSeconds: RETRY_MAX_INTERVAL_OPTIONS.has(value?.retryMaxIntervalSeconds) ? value.retryMaxIntervalSeconds : 300,
+    windowWidth: Number.isInteger(value?.windowWidth) && value.windowWidth >= 640 && value.windowWidth <= 10_000 ? value.windowWidth : 1020,
+    windowHeight: Number.isInteger(value?.windowHeight) && value.windowHeight >= 480 && value.windowHeight <= 10_000 ? value.windowHeight : 820,
     quotaAlertThresholds: normalizeQuotaAlertThresholds(value?.quotaAlertThresholds),
     quotaAlertColors: [0, 1, 2].map((index) => /^#[0-9a-f]{6}$/i.test(value?.quotaAlertColors?.[index] ?? "") ? value.quotaAlertColors[index].toLowerCase() : null),
     quotaAlertButtonColor: /^#[0-9a-f]{6}$/i.test(value?.quotaAlertButtonColor ?? "") ? value.quotaAlertButtonColor.toLowerCase() : null,

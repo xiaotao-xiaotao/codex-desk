@@ -321,12 +321,20 @@ fn set_window_always_on_top(always_on_top: bool, window: WebviewWindow) -> Resul
 #[tauri::command]
 fn resize_float_window(
     expanded: bool,
+    expanded_width: Option<u32>,
+    expanded_height: Option<u32>,
     window: WebviewWindow,
     placement: State<'_, Mutex<FloatWindowPlacement>>,
 ) -> Result<(), String> {
     let mut placement = placement.lock().map_err(|_| "无法读取悬浮窗位置状态")?;
     let (preferred_width, preferred_height) = if expanded {
-        (EXPANDED_WINDOW_WIDTH, DASHBOARD_WINDOW_HEIGHT)
+        let width = expanded_width.map(f64::from).unwrap_or(EXPANDED_WINDOW_WIDTH);
+        let height = expanded_height.map(f64::from).unwrap_or(DASHBOARD_WINDOW_HEIGHT);
+        if !(MIN_WINDOW_WIDTH..=10_000.0).contains(&width)
+            || !(MIN_WINDOW_HEIGHT..=10_000.0).contains(&height) {
+            return Err("窗口尺寸超出允许范围".into());
+        }
+        (width, height)
     } else {
         (COLLAPSED_WINDOW_WIDTH, COLLAPSED_WINDOW_HEIGHT)
     };
@@ -469,7 +477,7 @@ fn main() {
             if let Some(window) = app.get_webview_window("main") {
                 // 首次启动由原生层保证主面板尺寸和前台可见，不能依赖 WebView 初始化完成后再补救。
                 // 否则前端加载异常或 Windows 恢复出错误窗口尺寸时，只能看到托盘图标。
-                if let Err(error) = resize_float_window(true, window, app.state()) {
+                if let Err(error) = resize_float_window(true, None, None, window, app.state()) {
                     eprintln!("初始化主面板尺寸失败：{error}");
                 }
             }

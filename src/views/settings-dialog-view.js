@@ -1,5 +1,5 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
-import { populateBrowserOptions, chooseBrowserOption } from "../utils/browser-options.js";
+import { populateBrowserOptions } from "../utils/browser-options.js";
 
 const SAVE_SUCCESS_DURATION_MS = 3_000;
 
@@ -32,6 +32,9 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   const proxyAddress = document.querySelector("#settings-proxy-address");
   const proxyError = document.querySelector("#settings-proxy-error");
   const refreshInterval = document.querySelector("#settings-refresh-interval");
+  const retryMaxInterval = document.querySelector("#settings-retry-max");
+  const windowWidth = document.querySelector("#settings-window-width");
+  const windowHeight = document.querySelector("#settings-window-height");
   const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
   const subscriptionExpiryDays = document.querySelector("#settings-subscription-expiry-days");
   const resetPageUrl = document.querySelector("#settings-reset-page-url");
@@ -129,19 +132,21 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
 
   function renderIntervalOptions() {
     const selected = refreshInterval.value;
-    const options = [
-      [180, "3 分钟"],
-      [300, "5 分钟"],
-      [600, "10 分钟"],
-      [1200, "20 分钟"],
-    ];
-    refreshInterval.replaceChildren(...options.map(([value, labelKey]) => {
+    refreshInterval.replaceChildren(...[180, 300, 600, 1200].map((value) => {
       const option = document.createElement("option");
       option.value = String(value);
-      option.textContent = labelKey;
+      option.textContent = t("settingsRetryMinutes", { count: value / 60 });
       return option;
     }));
     refreshInterval.value = selected || "180";
+    const retrySelected = retryMaxInterval.value;
+    retryMaxInterval.replaceChildren(...[300, 600, 1200, 1800, 3600].map((value) => {
+      const option = document.createElement("option");
+      option.value = String(value);
+      option.textContent = t("settingsRetryMinutes", { count: value / 60 });
+      return option;
+    }));
+    retryMaxInterval.value = retrySelected || "300";
   }
 
   function setBusy(busy) {
@@ -176,6 +181,9 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     proxyUrl.value = settings.proxyUrl;
     renderProxyMode();
     refreshInterval.value = String(settings.refreshIntervalSeconds);
+    retryMaxInterval.value = String(settings.retryMaxIntervalSeconds);
+    windowWidth.value = String(settings.windowWidth);
+    windowHeight.value = String(settings.windowHeight);
     creditExpiryDays.value = String(settings.creditExpiryDays);
     subscriptionExpiryDays.value = String(settings.subscriptionExpiryDays);
     resetPageUrl.value = settings.resetPageUrl;
@@ -273,13 +281,7 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
 
   openButton.addEventListener("click", open);
   alertButtonColor.addEventListener("input", () => alertButtonColor.closest(".settings-alert-button-preview").style.setProperty("--preview-color", alertButtonColor.value));
-  browserSelect.addEventListener("change", async () => {
-    browserSelect.disabled = true;
-    saveButton.disabled = true;
-    try { selectedBrowser = await chooseBrowserOption(browserSelect, invoke, t, selectedBrowser); }
-    catch (error) { browserSelect.value = selectedBrowser; showStatus(t("settingsSaveFailed", { error: String(error) }), "error"); }
-    finally { browserSelect.disabled = false; saveButton.disabled = false; }
-  });
+  browserSelect.addEventListener("change", () => { selectedBrowser = browserSelect.value; });
   colorInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-threshold-item").style.setProperty("--preview-color", input.value)));
   expiryColorInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-expiry-control").style.setProperty("--preview-color", input.value)));
   thresholdInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-threshold-item").style.setProperty("--threshold-progress", `${Math.min(100, Math.max(0, Number(input.value) || 0))}%`)));
@@ -318,6 +320,13 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
       proxyUrl.setAttribute("aria-invalid", "true");
       focusField(proxyUrl);
       return;
+    }
+    for (const input of [windowWidth, windowHeight]) {
+      if (!input.checkValidity()) {
+        showStatus(t("settingsWindowSizeInvalid"), "error");
+        focusField(input);
+        return;
+      }
     }
     const quotaAlertThresholds = readQuotaAlertThresholds();
     if (!quotaAlertThresholds) {
@@ -361,6 +370,9 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
         proxyMode: selectedProxyMode(),
         proxyUrl: proxyUrl.value.trim(),
         refreshIntervalSeconds: Number(refreshInterval.value),
+        retryMaxIntervalSeconds: Number(retryMaxInterval.value),
+        windowWidth: Number(windowWidth.value),
+        windowHeight: Number(windowHeight.value),
         quotaAlertThresholds,
         quotaAlertColors: colorInputs.map((input, index) => input.value === initialColors[index] ? getSettings().quotaAlertColors[index] : input.value),
         quotaAlertButtonColor: alertButtonColor.value === initialAlertButtonColor ? getSettings().quotaAlertButtonColor : alertButtonColor.value,

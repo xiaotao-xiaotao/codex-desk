@@ -123,7 +123,9 @@ const accountSwitchView = createAccountSwitchView({
   t,
   invoke,
   formatQuotaWindow,
+  formatResetAt,
   formatRelativeCountdown,
+  getSubscriptionExpiryDays: () => settingsController.getSettings().subscriptionExpiryDays,
   getAlertLevel: quotaAlerts.getAlertLevel,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,
   getBrowserPath: () => settingsController.getSettings().browserPath,
@@ -141,14 +143,23 @@ const accountSwitchView = createAccountSwitchView({
     restartAutoRefreshTimer();
   },
 });
+let pendingWindowResize = false;
 const settingsView = createSettingsDialogView({
   t,
   invoke,
   onReadStoragePath: () => invoke("read_settings_directory"),
   getSettings: settingsController.getSettings,
   onSave: async (settings) => {
+    const previous = settingsController.getSettings();
     await refreshController.pauseForAccountChange();
-    try { await settingsController.save(settings); }
+    try {
+      await settingsController.save(settings);
+      pendingWindowResize ||= settings.windowWidth !== previous.windowWidth || settings.windowHeight !== previous.windowHeight;
+      if (expanded && pendingWindowResize) {
+        if (!await setExpanded(true)) throw new Error(t("settingsWindowSizeApplyFailed"));
+        pendingWindowResize = false;
+      }
+    }
     finally { refreshController.resumeAfterAccountChange(false); }
     void refreshController.refreshQuota();
   },
@@ -213,6 +224,7 @@ refreshController = createRefreshController({
   statusElement: status,
   t,
   getAutoRefreshIntervalMs: settingsController.getRefreshIntervalMs,
+  getRetryMaxIntervalMs: () => settingsController.getSettings().retryMaxIntervalSeconds * 1_000,
   onAutoRefreshScheduleChange: scheduleNextAutoRefresh,
   onRetryStatusChange: (retryStatus) => {
     dashboardRetryStatus = retryStatus;
@@ -401,11 +413,13 @@ async function setExpanded(nextExpanded) {
   try {
     await invoke("resize_float_window", {
       expanded: nextExpanded,
+      expandedWidth: settingsController.getSettings().windowWidth,
+      expandedHeight: settingsController.getSettings().windowHeight,
     });
   } catch (error) {
     console.error("调整悬浮窗尺寸失败", error);
     setStatus(t("windowResizeFailed", { error: String(error) }), "error");
-    return;
+    return false;
   } finally {
     app.classList.remove("is-resizing");
   }
@@ -416,6 +430,7 @@ async function setExpanded(nextExpanded) {
   app.classList.toggle("is-compact", !expanded);
   app.classList.toggle("is-expanded", expanded);
   orb.ariaLabel = expanded ? t("collapseOrb") : t("expandOrb");
+  return true;
 }
 
 function setupLanguageControls() {
