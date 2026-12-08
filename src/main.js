@@ -225,6 +225,7 @@ refreshController = createRefreshController({
   t,
   getAutoRefreshIntervalMs: settingsController.getRefreshIntervalMs,
   getRetryMaxIntervalMs: () => settingsController.getSettings().retryMaxIntervalSeconds * 1_000,
+  getRetryMultipliers: () => settingsController.getSettings().retryMultipliers,
   onAutoRefreshScheduleChange: scheduleNextAutoRefresh,
   onRetryStatusChange: (retryStatus) => {
     dashboardRetryStatus = retryStatus;

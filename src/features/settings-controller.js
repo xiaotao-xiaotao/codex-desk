@@ -5,6 +5,13 @@ const DEFAULT_REFRESH_INTERVAL_SECONDS = 180;
 const REFRESH_INTERVAL_OPTIONS = new Set([180, 300, 600, 1_200]);
 const RETRY_MAX_INTERVAL_OPTIONS = new Set([300, 600, 1_200, 1_800, 3_600]);
 export const DEFAULT_QUOTA_ALERT_THRESHOLDS = Object.freeze([80, 90, 100]);
+export const DEFAULT_RETRY_MULTIPLIERS = Object.freeze([1, 1.5, 2, 3, 5]);
+
+export function validRetryMultipliers(value) {
+  return Array.isArray(value) && value.length >= 1 && value.length <= 10
+    && value.every((number, index) => typeof number === "number" && Number.isFinite(number) && number >= 1 && number <= 100
+      && (index === 0 || value[index - 1] <= number));
+}
 
 export function normalizeQuotaAlertThresholds(value) {
   if (!Array.isArray(value) || value.length !== DEFAULT_QUOTA_ALERT_THRESHOLDS.length) {
@@ -29,6 +36,7 @@ function normalizeSettings(value) {
       ? refreshIntervalSeconds
       : DEFAULT_REFRESH_INTERVAL_SECONDS,
     retryMaxIntervalSeconds: RETRY_MAX_INTERVAL_OPTIONS.has(value?.retryMaxIntervalSeconds) ? value.retryMaxIntervalSeconds : 300,
+    retryMultipliers: validRetryMultipliers(value?.retryMultipliers) ? [...value.retryMultipliers] : [...DEFAULT_RETRY_MULTIPLIERS],
     windowWidth: Number.isInteger(value?.windowWidth) && value.windowWidth >= 640 && value.windowWidth <= 10_000 ? value.windowWidth : 1020,
     windowHeight: Number.isInteger(value?.windowHeight) && value.windowHeight >= 480 && value.windowHeight <= 10_000 ? value.windowHeight : 820,
     quotaAlertThresholds: normalizeQuotaAlertThresholds(value?.quotaAlertThresholds),
@@ -51,6 +59,7 @@ function normalizeSettings(value) {
 function cloneSettings(settings) {
   return {
     ...settings,
+    retryMultipliers: [...settings.retryMultipliers],
     quotaAlertThresholds: [...settings.quotaAlertThresholds],
     quotaAlertColors: [...settings.quotaAlertColors],
   };

@@ -147,15 +147,23 @@
               <p id="settings-retry-max-hint" class="settings-hint" data-settings-layout-i18n="settingsRetryMaxHint">连续失败时逐步延长重试间隔；上限不会低于自动刷新间隔。</p>
               <select id="settings-retry-max" class="settings-refresh-select" aria-describedby="settings-retry-max-hint"></select>
             </section>
-            <section class="settings-group settings-refresh-group">
-              <label for="settings-window-width" data-settings-layout-i18n="settingsWindowWidth">窗口宽度</label>
-              <p id="settings-window-width-hint" class="settings-hint" data-settings-layout-i18n="settingsWindowWidthHint">展开窗口的宽度，最小 640。</p>
-              <input id="settings-window-width" type="number" min="640" max="10000" step="1" required aria-describedby="settings-window-width-hint settings-status" />
+            <section class="settings-group">
+              <label for="settings-retry-multipliers" data-settings-layout-i18n="settingsRetryMultipliers">自动重试倍数</label>
+              <p id="settings-retry-multipliers-hint" class="settings-hint" data-settings-layout-i18n="settingsRetryMultipliersHint">按顺序输入 1–100 的倍数，用逗号分隔，最多 10 个；最后一档会持续使用。</p>
+              <input id="settings-retry-multipliers" type="text" inputmode="decimal" autocomplete="off" value="1, 1.5, 2, 3, 5" aria-describedby="settings-retry-multipliers-hint settings-status" />
             </section>
-            <section class="settings-group settings-refresh-group">
-              <label for="settings-window-height" data-settings-layout-i18n="settingsWindowHeight">窗口高度</label>
-              <p id="settings-window-height-hint" class="settings-hint" data-settings-layout-i18n="settingsWindowHeightHint">展开窗口的高度，最小 480。</p>
-              <input id="settings-window-height" type="number" min="480" max="10000" step="1" required aria-describedby="settings-window-height-hint settings-status" />
+            <section class="settings-group settings-window-size">
+              <span class="settings-group-label" data-settings-layout-i18n="settingsWindowSize">窗口尺寸</span>
+              <p class="settings-hint" data-settings-layout-i18n="settingsWindowSizeHint">宽 640–10000，高 480–10000（逻辑像素）。</p>
+              <p id="settings-window-width-hint" class="visually-hidden" data-settings-layout-i18n="settingsWindowWidthHint">展开窗口的宽度，最小 640。</p>
+              <p id="settings-window-height-hint" class="visually-hidden" data-settings-layout-i18n="settingsWindowHeightHint">展开窗口的高度，最小 480。</p>
+              <div class="settings-window-size-controls">
+                <label class="visually-hidden" for="settings-window-width" data-settings-layout-i18n="settingsWindowWidth">窗口宽度</label>
+                <input id="settings-window-width" type="number" min="640" max="10000" step="1" required aria-describedby="settings-window-width-hint settings-status" />
+                <span aria-hidden="true">×</span>
+                <label class="visually-hidden" for="settings-window-height" data-settings-layout-i18n="settingsWindowHeight">窗口高度</label>
+                <input id="settings-window-height" type="number" min="480" max="10000" step="1" required aria-describedby="settings-window-height-hint settings-status" />
+              </div>
             </section>
           </section>
           <section id="settings-panel-proxy" class="settings-panel" data-settings-category="proxy" data-settings-label="settingsProxyTitle" role="tabpanel" hidden>

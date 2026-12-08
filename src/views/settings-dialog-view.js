@@ -1,5 +1,6 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
 import { populateBrowserOptions } from "../utils/browser-options.js";
+import { validRetryMultipliers } from "../features/settings-controller.js";
 
 const SAVE_SUCCESS_DURATION_MS = 3_000;
 
@@ -33,6 +34,7 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   const proxyError = document.querySelector("#settings-proxy-error");
   const refreshInterval = document.querySelector("#settings-refresh-interval");
   const retryMaxInterval = document.querySelector("#settings-retry-max");
+  const retryMultipliers = document.querySelector("#settings-retry-multipliers");
   const windowWidth = document.querySelector("#settings-window-width");
   const windowHeight = document.querySelector("#settings-window-height");
   const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
@@ -182,6 +184,7 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     renderProxyMode();
     refreshInterval.value = String(settings.refreshIntervalSeconds);
     retryMaxInterval.value = String(settings.retryMaxIntervalSeconds);
+    retryMultipliers.value = settings.retryMultipliers.join(", ");
     windowWidth.value = String(settings.windowWidth);
     windowHeight.value = String(settings.windowHeight);
     creditExpiryDays.value = String(settings.creditExpiryDays);
@@ -321,6 +324,13 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
       focusField(proxyUrl);
       return;
     }
+    const parts = retryMultipliers.value.trim().split(/[,，、]/).map((part) => part.trim());
+    const multipliers = parts.map(Number);
+    if (parts.some((part) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(part)) || !validRetryMultipliers(multipliers)) {
+      showStatus(t("settingsRetryMultipliersInvalid"), "error");
+      focusField(retryMultipliers);
+      return;
+    }
     for (const input of [windowWidth, windowHeight]) {
       if (!input.checkValidity()) {
         showStatus(t("settingsWindowSizeInvalid"), "error");
@@ -371,6 +381,7 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
         proxyUrl: proxyUrl.value.trim(),
         refreshIntervalSeconds: Number(refreshInterval.value),
         retryMaxIntervalSeconds: Number(retryMaxInterval.value),
+        retryMultipliers: multipliers,
         windowWidth: Number(windowWidth.value),
         windowHeight: Number(windowHeight.value),
         quotaAlertThresholds,

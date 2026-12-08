@@ -4,6 +4,8 @@
  * 入口文件只负责将页面事件接到控制器，避免刷新计时、失败退避和异步请求版本
  * 分散在窗口、账户等不同职责中，导致后续修改时遗漏边界状态。
  */
+import { DEFAULT_RETRY_MULTIPLIERS } from "./settings-controller.js";
+
 export function createRefreshController({
   invoke,
   quotaView,
@@ -17,12 +19,11 @@ export function createRefreshController({
   t,
   getAutoRefreshIntervalMs,
   getRetryMaxIntervalMs = () => 300_000,
+  getRetryMultipliers = () => DEFAULT_RETRY_MULTIPLIERS,
   onAutoRefreshScheduleChange,
   onRetryStatusChange,
   onSnapshotsChange = () => {},
 }) {
-  // 温和增加重试间隔；上限不能短于用户选择的正常刷新间隔。
-  const AUTO_REFRESH_RETRY_MULTIPLIERS = [1, 1.5, 2, 3, 5];
   let latestQuota = null;
   let latestQuotaSyncedAt = null;
   let refreshing = false;
@@ -39,9 +40,10 @@ export function createRefreshController({
 
   function retryDelayMs() {
     const baseDelay = Math.max(1_000, Number(getAutoRefreshIntervalMs()) || 60_000);
-    const retryIndex = Math.min(Math.max(0, consecutiveRefreshFailures - 1), AUTO_REFRESH_RETRY_MULTIPLIERS.length - 1);
+    const multipliers = getRetryMultipliers();
+    const retryIndex = Math.min(Math.max(0, consecutiveRefreshFailures - 1), multipliers.length - 1);
     const maximumDelay = Math.max(baseDelay, Number(getRetryMaxIntervalMs()) || 300_000);
-    return Math.min(baseDelay * AUTO_REFRESH_RETRY_MULTIPLIERS[retryIndex], maximumDelay);
+    return Math.min(baseDelay * multipliers[retryIndex], maximumDelay);
   }
 
   function renderSyncedStatus() {
