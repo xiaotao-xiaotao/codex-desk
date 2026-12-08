@@ -27,9 +27,11 @@ jobs:
             # 使用 Apple Silicon Runner 交叉编译，产出 Intel Mac 安装包。
             runner: macos-15
             target: x86_64-apple-darwin
+            arch: x64
           - name: macOS Apple Silicon
             runner: macos-15
             target: aarch64-apple-darwin
+            arch: arm64
 
     runs-on: ${{ matrix.runner }}
 
@@ -49,14 +51,24 @@ jobs:
       - name: 安装 Rust 编译目标
         run: rustup target add ${{ matrix.target }}
 
-      - name: 构建 macOS DMG
-        run: npm run tauri build -- --target ${{ matrix.target }} --bundles dmg
+      - name: 构建 macOS 应用和 DMG
+        run: npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg
+
+      - name: 打包 macOS 免安装版
+        shell: bash
+        run: |
+          version=$(node -p "require('./version.json').version")
+          app="src-tauri/target/${{ matrix.target }}/release/bundle/macos/Codex Desk.app"
+          test -d "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "Codex.Desk_${version}_macos_${{ matrix.arch }}_portable.zip"
 
       - name: 保存 macOS 安装包
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
-          path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            Codex.Desk_*_macos_${{ matrix.arch }}_portable.zip
           if-no-files-found: error
           # Release 创建完成后仅保留一天，供失败排查时下载，避免累积无意义的中转文件。
           retention-days: 1
