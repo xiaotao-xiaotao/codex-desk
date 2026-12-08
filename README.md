@@ -29,11 +29,13 @@ Sign-in and quota queries use HTTPS directly. No Codex CLI installation is requi
 
 Download the latest installer from [Releases](https://github.com/xiaotao-xiaotao/codex-desk/releases):
 
-- **Windows**: download the `.exe` installer for a standard Windows 10/11 installation, or the `.msi` package for enterprise or managed deployment.
+- **Windows**: download the `.exe` installer for a standard Windows 10/11 installation, or the `.msi` package for enterprise or managed deployment. For the portable version, download the file ending in `_windows_x64_portable.zip`, extract it, and run `codex-desk.exe`.
 - **macOS**: download the `.dmg` installer that matches your Mac's chip.
 - **Linux**: download `.deb` for Debian/Ubuntu, `.rpm` for Fedora and other compatible RPM-based distributions, or `.AppImage` for other desktop distributions.
 
 On first launch, sign in from Account management using browser authorization or a device code.
+
+The Windows portable version still requires the WebView2 runtime and uses the same local account and configuration directory as the installed version.
 
 ### macOS installation
 

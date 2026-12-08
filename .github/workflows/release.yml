@@ -82,6 +82,14 @@ jobs:
       - name: 构建 Windows 安装包
         run: npm run tauri build -- --bundles msi,nsis
 
+      - name: 打包 Windows 免安装版
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw "version.json" | ConvertFrom-Json).version
+          $executable = "src-tauri/target/release/codex-desk.exe"
+          if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw "未找到 Windows 应用程序：$executable" }
+          Compress-Archive -LiteralPath $executable -DestinationPath "Codex.Desk_${version}_windows_x64_portable.zip"
+
       - name: 保存 Windows 安装包
         uses: actions/upload-artifact@v7
         with:
@@ -89,6 +97,7 @@ jobs:
           path: |
             src-tauri/target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/nsis/*.exe
+            Codex.Desk_*_windows_x64_portable.zip
           if-no-files-found: error
           retention-days: 1
 
@@ -217,3 +226,4 @@ jobs:
             release-assets/**/*.deb
             release-assets/**/*.rpm
             release-assets/**/*.AppImage
+            release-assets/**/*_portable.zip

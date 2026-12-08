@@ -29,11 +29,13 @@
 
 前往 [Releases](https://github.com/xiaotao-xiaotao/codex-desk/releases) 下载最新安装包：
 
-- Windows：普通用户下载 `.exe` 安装包（Windows 10/11）；企业或集中部署可选择 `.msi` 安装包。
+- Windows：普通用户下载 `.exe` 安装包（Windows 10/11）；企业或集中部署可选择 `.msi` 安装包。也可下载文件名以 `_windows_x64_portable.zip` 结尾的免安装版，解压后运行其中的 `codex-desk.exe`。
 - macOS：下载与芯片匹配的 `.dmg` 安装包。
 - Linux：Debian/Ubuntu 下载 `.deb`；Fedora 等兼容 RPM 的发行版下载 `.rpm`；其他桌面发行版可下载 `.AppImage`。
 
 首次启动后，可在账户管理中使用浏览器或设备码登录。
+
+Windows 免安装版仍需要 WebView2 运行时，并使用与安装版相同的本机账户和配置文件目录。
 
 ### macOS 安装说明
 
