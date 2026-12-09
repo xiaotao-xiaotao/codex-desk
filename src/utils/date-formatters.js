@@ -7,6 +7,20 @@ export function isSubscriptionExpiring(timestamp, renewing, days, now = Date.now
   return !renewing && Number.isFinite(remaining) && remaining > 0 && remaining <= days * 24 * 60 * 60 * 1_000;
 }
 
+export function expiryProgress(timestamp, now = Date.now()) {
+  if (typeof timestamp !== "number" || !Number.isFinite(timestamp) || timestamp <= 0 || !Number.isFinite(now)) return null;
+  const end = new Date(timestamp * 1_000);
+  if (Number.isNaN(end.getTime())) return null;
+  const start = new Date(end);
+  const day = start.getDate();
+  const previousMonthLastDay = new Date(start.getFullYear(), start.getMonth(), 0).getDate();
+  // ?????????????????????????????
+  start.setDate(1);
+  start.setMonth(start.getMonth() - 1);
+  start.setDate(Math.min(day, previousMonthLastDay));
+  return Math.max(0, Math.min(100, (now - start.getTime()) / (end.getTime() - start.getTime()) * 100));
+}
+
 export function compactAvatarCountdown(value) {
   return value
     .replace(/^in\s+(\d+)\s+(minutes?|hours?|days?)$/iu, (_, count, unit) => `${count}${unit[0].toLowerCase()}`)

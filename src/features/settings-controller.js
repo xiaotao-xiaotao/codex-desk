@@ -24,7 +24,7 @@ export function normalizeQuotaAlertThresholds(value) {
   return isValid ? thresholds : [...DEFAULT_QUOTA_ALERT_THRESHOLDS];
 }
 
-function normalizeSettings(value) {
+export function normalizeSettings(value) {
   const refreshIntervalSeconds = Number(value?.refreshIntervalSeconds);
   return {
     emailVisibility: ["show", "mask", "hide"].includes(value?.emailVisibility)
@@ -44,6 +44,9 @@ function normalizeSettings(value) {
     quotaAlertButtonColor: /^#[0-9a-f]{6}$/i.test(value?.quotaAlertButtonColor ?? "") ? value.quotaAlertButtonColor.toLowerCase() : null,
     creditExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.creditExpiryColor ?? "") ? value.creditExpiryColor.toLowerCase() : null,
     subscriptionExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.subscriptionExpiryColor ?? "") ? value.subscriptionExpiryColor.toLowerCase() : null,
+    expiryLineWidth: Number.isInteger(value?.expiryLineWidth) && value.expiryLineWidth >= 0 && value.expiryLineWidth <= 10 ? value.expiryLineWidth : 1,
+    expiryLineUsedColor: /^#[0-9a-f]{6}$/i.test(value?.expiryLineUsedColor ?? "") ? value.expiryLineUsedColor.toLowerCase() : "#ffd2d2",
+    expiryLineRemainingColor: /^#[0-9a-f]{6}$/i.test(value?.expiryLineRemainingColor ?? "") ? value.expiryLineRemainingColor.toLowerCase() : "#8cba9d",
     creditExpiryDays: Number.isInteger(value?.creditExpiryDays) && value.creditExpiryDays >= 1 && value.creditExpiryDays <= 15
       ? value.creditExpiryDays : 3,
     subscriptionExpiryDays: Number.isInteger(value?.subscriptionExpiryDays) && value.subscriptionExpiryDays >= 1 && value.subscriptionExpiryDays <= 15

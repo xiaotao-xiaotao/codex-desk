@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRefreshController } from "./refresh-controller.js";
-import { isSubscriptionExpiring } from "../utils/date-formatters.js";
+import { isSubscriptionExpiring, expiryProgress } from "../utils/date-formatters.js";
 
 test("订阅临期按配置天数判断，不将续费或已到期视为临期", () => {
   const now = 1_700_000_000_000;
@@ -10,6 +10,21 @@ test("订阅临期按配置天数判断，不将续费或已到期视为临期",
   assert.equal(isSubscriptionExpiring(timestamp, false, 2, now), false);
   assert.equal(isSubscriptionExpiring(timestamp, true, 3, now), false);
   assert.equal(isSubscriptionExpiring(now / 1000, false, 3, now), false);
+});
+
+test("expiry progress uses the preceding calendar month and clamps both ends", () => {
+  const end = new Date(2026, 11, 26, 12).getTime();
+  const start = new Date(2026, 10, 26, 12).getTime();
+  assert.equal(expiryProgress(end / 1000, start - 1), 0);
+  assert.equal(expiryProgress(end / 1000, start), 0);
+  assert.equal(expiryProgress(end / 1000, (start + end) / 2), 50);
+  assert.equal(expiryProgress(end / 1000, end), 100);
+  assert.equal(expiryProgress(end / 1000, end + 1), 100);
+  assert.equal(expiryProgress(null, start), null);
+  const marchEnd = new Date(2026, 2, 31, 12).getTime();
+  const februaryEnd = new Date(2026, 1, 28, 12).getTime();
+  assert.equal(expiryProgress(marchEnd / 1000, februaryEnd), 0);
+  assert.ok(expiryProgress(marchEnd / 1000, februaryEnd + 86_400_000) > 0);
 });
 
 globalThis.document = {

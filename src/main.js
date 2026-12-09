@@ -77,6 +77,9 @@ const settingsController = createSettingsController({
 });
 function applyAlertColors() {
   const settings = settingsController.getSettings();
+  document.documentElement.style.setProperty("--expiry-line-width", `${settings.expiryLineWidth}px`);
+  document.documentElement.style.setProperty("--expiry-line-used-color", settings.expiryLineUsedColor);
+  document.documentElement.style.setProperty("--expiry-line-remaining-color", settings.expiryLineRemainingColor);
   document.documentElement.toggleAttribute("data-custom-alert-button-color", Boolean(settings.quotaAlertButtonColor));
   if (settings.quotaAlertButtonColor) document.documentElement.style.setProperty("--quota-alert-button-color", settings.quotaAlertButtonColor);
   else document.documentElement.style.removeProperty("--quota-alert-button-color");
@@ -110,6 +113,7 @@ const accountQuotaMonitorView = createAccountQuotaMonitorView({
   formatRelativeCountdown,
   formatResetCountdown,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,
+  getExpiryLineWidth: () => settingsController.getSettings().expiryLineWidth,
   getCreditExpiryDays: () => settingsController.getSettings().creditExpiryDays,
   getSubscriptionExpiryDays: () => settingsController.getSettings().subscriptionExpiryDays,
   getResetPageUrl: () => settingsController.getSettings().resetPageUrl,
@@ -125,6 +129,7 @@ const accountSwitchView = createAccountSwitchView({
   formatQuotaWindow,
   formatResetAt,
   formatRelativeCountdown,
+  getExpiryLineWidth: () => settingsController.getSettings().expiryLineWidth,
   getSubscriptionExpiryDays: () => settingsController.getSettings().subscriptionExpiryDays,
   getAlertLevel: quotaAlerts.getAlertLevel,
   getEmailVisibility: () => settingsController.getSettings().emailVisibility,

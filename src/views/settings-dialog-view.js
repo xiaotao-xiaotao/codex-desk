@@ -1,6 +1,6 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
 import { populateBrowserOptions } from "../utils/browser-options.js";
-import { validRetryMultipliers } from "../features/settings-controller.js";
+import { validRetryMultipliers, normalizeSettings } from "../features/settings-controller.js";
 
 const SAVE_SUCCESS_DURATION_MS = 3_000;
 
@@ -37,6 +37,9 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   const retryMultipliers = document.querySelector("#settings-retry-multipliers");
   const windowWidth = document.querySelector("#settings-window-width");
   const windowHeight = document.querySelector("#settings-window-height");
+  const expiryLineWidth = document.querySelector("#settings-expiry-line-width");
+  const expiryLineUsedColor = document.querySelector("#settings-expiry-line-used");
+  const expiryLineRemainingColor = document.querySelector("#settings-expiry-line-remaining");
   const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
   const subscriptionExpiryDays = document.querySelector("#settings-subscription-expiry-days");
   const resetPageUrl = document.querySelector("#settings-reset-page-url");
@@ -57,6 +60,8 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   let initialExpiryColors = [];
   const alertButtonColor = document.querySelector("#settings-alert-button-color");
   let initialAlertButtonColor = "";
+  let resetColorValues = new Map();
+  const colorValues = [...dialog.querySelectorAll("[data-color-for]")];
   const cancelButton = document.querySelector("#settings-cancel");
   const saveButton = document.querySelector("#settings-save");
   const status = document.querySelector("#settings-status");
@@ -179,6 +184,7 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
 
   function fillForm() {
     const settings = getSettings();
+    resetColorValues.clear();
     proxyModes.forEach((input) => { input.checked = input.value === settings.proxyMode; });
     proxyUrl.value = settings.proxyUrl;
     renderProxyMode();
@@ -187,6 +193,11 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     retryMultipliers.value = settings.retryMultipliers.join(", ");
     windowWidth.value = String(settings.windowWidth);
     windowHeight.value = String(settings.windowHeight);
+    expiryLineWidth.value = String(settings.expiryLineWidth);
+    expiryLineUsedColor.value = settings.expiryLineUsedColor;
+    expiryLineRemainingColor.value = settings.expiryLineRemainingColor;
+    [expiryLineUsedColor, expiryLineRemainingColor].forEach((input) => input.dispatchEvent(new Event("input")));
+    expiryLineWidth.dispatchEvent(new Event("input"));
     creditExpiryDays.value = String(settings.creditExpiryDays);
     subscriptionExpiryDays.value = String(settings.subscriptionExpiryDays);
     resetPageUrl.value = settings.resetPageUrl;
@@ -266,6 +277,8 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     tabList.setAttribute("aria-label", t("settingsCategoryLabel"));
     tabs.forEach((tab) => { tab.textContent = t(tab.dataset.settingsLabel); });
     dialog.querySelectorAll("[data-settings-layout-i18n]").forEach((element) => { element.textContent = t(element.dataset.settingsLayoutI18n); });
+    dialog.querySelector(".settings-reset-all").title = dialog.querySelector(".settings-reset-all").ariaLabel = t("settingsResetAllDefaults");
+    dialog.querySelectorAll(".settings-reset:not(.settings-reset-all)").forEach((button) => { button.title = button.ariaLabel = t("settingsResetDefault"); });
     renderStorageHint();
     document.querySelector("#settings-refresh-label").textContent = t("settingsRefreshInterval");
     document.querySelector("#settings-refresh-hint").textContent = t("settingsRefreshIntervalHint");
@@ -276,12 +289,95 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     document.querySelector("#settings-quota-threshold-high").textContent = t("settingsQuotaAlertThresholdHigh");
     colorInputs.forEach((input, index) => { input.ariaLabel = t("settingsQuotaAlertColor", { level: t(["settingsQuotaAlertThresholdLow", "settingsQuotaAlertThresholdMedium", "settingsQuotaAlertThresholdHigh"][index]) }); });
     expiryColorInputs.forEach((input, index) => { input.ariaLabel = t("settingsQuotaAlertColor", { level: t(["settingsCreditExpiryDays", "settingsSubscriptionExpiryDays"][index]) }); });
+    alertButtonColor.ariaLabel = t("settingsAlertButtonColor");
+    expiryLineUsedColor.ariaLabel = t("settingsExpiryUsedColor");
+    expiryLineRemainingColor.ariaLabel = t("settingsExpiryRemainingColor");
+    colorValues.forEach((input) => { input.ariaLabel = `${document.getElementById(input.dataset.colorFor).ariaLabel} (HEX)`; });
     cancelButton.textContent = t("settingsCancel");
     saveButton.textContent = t("settingsSave");
     renderIntervalOptions();
     renderProxyMode();
   }
 
+  colorValues.forEach((textInput) => {
+    const picker = document.getElementById(textInput.dataset.colorFor);
+    picker.addEventListener("input", () => { textInput.value = picker.value; textInput.parentElement.style.setProperty("--swatch-color", picker.value); });
+    textInput.addEventListener("input", () => {
+      if (/^#[0-9a-f]{6}$/i.test(textInput.value)) {
+        picker.value = textInput.value;
+        picker.dispatchEvent(new Event("input"));
+      }
+    });
+  });
+  const expiryLinePreview = dialog.querySelector(".settings-expiry-line-preview");
+  function renderExpiryLinePreview() {
+    expiryLinePreview.style.setProperty("--preview-width", `${expiryLineWidth.checkValidity() ? expiryLineWidth.value : 0}px`);
+    expiryLinePreview.style.setProperty("--preview-used", expiryLineUsedColor.value);
+    expiryLinePreview.style.setProperty("--preview-remaining", expiryLineRemainingColor.value);
+  }
+  [expiryLineWidth, expiryLineUsedColor, expiryLineRemainingColor].forEach((input) => input.addEventListener("input", renderExpiryLinePreview));
+  function resetSettings(group) {
+    const defaults = normalizeSettings({});
+    const setValue = (input, value) => {
+      input.value = String(value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const resetColor = (input, variable, property) => {
+      input.style.setProperty(variable, "initial");
+      const color = getComputedStyle(input).getPropertyValue(property).trim();
+      input.style.removeProperty(variable);
+      setValue(input, color);
+      resetColorValues.set(input, input.value);
+    };
+    if (group === "page") {
+      const panel = panels.find((item) => item.dataset.settingsCategory === activeTab);
+      panel.querySelectorAll("[data-reset-settings]").forEach((button) => resetSettings(button.dataset.resetSettings));
+      return;
+    }
+    if (group === "refresh") setValue(refreshInterval, defaults.refreshIntervalSeconds);
+    if (group === "retry_max") setValue(retryMaxInterval, defaults.retryMaxIntervalSeconds);
+    if (group === "retry_multipliers") setValue(retryMultipliers, defaults.retryMultipliers.join(", "));
+    if (group === "window_size") {
+      setValue(windowWidth, defaults.windowWidth);
+      setValue(windowHeight, defaults.windowHeight);
+    }
+    if (group === "proxy") {
+      proxyModes.forEach((input) => { input.checked = input.value === defaults.proxyMode; });
+      setValue(proxyUrl, defaults.proxyUrl);
+      renderProxyMode();
+    }
+    if (group === "browser") {
+      selectedBrowser = defaults.browserPath;
+      setValue(browserSelect, selectedBrowser);
+    }
+    if (group === "reset_page") setValue(resetPageUrl, defaults.resetPageUrl);
+    if (group === "reset_news") setValue(resetNewsUrl, defaults.resetNewsUrl);
+    if (group === "browser_auth") setValue(browserAuthUrl, defaults.browserAuthUrl);
+    if (group === "device_auth") setValue(deviceAuthUrl, defaults.deviceAuthUrl);
+    if (group === "email") emailVisibilityOptions.forEach((input) => { input.checked = input.value === defaults.emailVisibility; });
+    if (group === "all" || group === "thresholds") {
+      thresholdInputs.forEach((input, index) => setValue(input, defaults.quotaAlertThresholds[index]));
+      colorInputs.forEach((input, index) => resetColor(input, `--alert-color-${index + 1}`, "--quota-color"));
+    }
+    if (group === "all" || group === "line") {
+      setValue(expiryLineWidth, defaults.expiryLineWidth);
+      setValue(expiryLineUsedColor, defaults.expiryLineUsedColor);
+      setValue(expiryLineRemainingColor, defaults.expiryLineRemainingColor);
+    }
+    if (group === "all" || group === "credit") {
+      setValue(creditExpiryDays, defaults.creditExpiryDays);
+      resetColor(expiryColorInputs[0], "--credit-expiry-color", "--expiry-color");
+    }
+    if (group === "all" || group === "subscription") {
+      setValue(subscriptionExpiryDays, defaults.subscriptionExpiryDays);
+      resetColor(expiryColorInputs[1], "--subscription-expiry-color", "--expiry-color");
+    }
+    if (group === "all" || group === "button") resetColor(alertButtonColor, "--quota-alert-button-color", "--button-color");
+    showStatus();
+  }
+  dialog.querySelectorAll("[data-reset-settings]").forEach((button) => {
+    button.addEventListener("click", () => resetSettings(button.dataset.resetSettings));
+  });
   openButton.addEventListener("click", open);
   alertButtonColor.addEventListener("input", () => alertButtonColor.closest(".settings-alert-button-preview").style.setProperty("--preview-color", alertButtonColor.value));
   browserSelect.addEventListener("change", () => { selectedBrowser = browserSelect.value; });
@@ -338,6 +434,17 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
         return;
       }
     }
+    if (!expiryLineWidth.checkValidity()) {
+      showStatus(t("settingsExpiryLineWidthInvalid"), "error");
+      focusField(expiryLineWidth);
+      return;
+    }
+    const invalidColor = colorValues.find((input) => !/^#[0-9a-f]{6}$/i.test(input.value));
+    if (invalidColor) {
+      showStatus(t("settingsColorInvalid"), "error");
+      focusField(invalidColor);
+      return;
+    }
     const quotaAlertThresholds = readQuotaAlertThresholds();
     if (!quotaAlertThresholds) {
       showStatus(t("settingsQuotaAlertThresholdInvalid"), "error");
@@ -385,12 +492,15 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
         windowWidth: Number(windowWidth.value),
         windowHeight: Number(windowHeight.value),
         quotaAlertThresholds,
-        quotaAlertColors: colorInputs.map((input, index) => input.value === initialColors[index] ? getSettings().quotaAlertColors[index] : input.value),
-        quotaAlertButtonColor: alertButtonColor.value === initialAlertButtonColor ? getSettings().quotaAlertButtonColor : alertButtonColor.value,
+        quotaAlertColors: colorInputs.map((input, index) => resetColorValues.get(input) === input.value ? null : input.value === initialColors[index] ? getSettings().quotaAlertColors[index] : input.value),
+        quotaAlertButtonColor: resetColorValues.get(alertButtonColor) === alertButtonColor.value ? null : alertButtonColor.value === initialAlertButtonColor ? getSettings().quotaAlertButtonColor : alertButtonColor.value,
+        expiryLineWidth: Number(expiryLineWidth.value),
+        expiryLineUsedColor: expiryLineUsedColor.value,
+        expiryLineRemainingColor: expiryLineRemainingColor.value,
         creditExpiryDays: Number(creditExpiryDays.value),
         subscriptionExpiryDays: Number(subscriptionExpiryDays.value),
-        creditExpiryColor: expiryColorInputs[0].value === initialExpiryColors[0] ? getSettings().creditExpiryColor : expiryColorInputs[0].value,
-        subscriptionExpiryColor: expiryColorInputs[1].value === initialExpiryColors[1] ? getSettings().subscriptionExpiryColor : expiryColorInputs[1].value,
+        creditExpiryColor: resetColorValues.get(expiryColorInputs[0]) === expiryColorInputs[0].value ? null : expiryColorInputs[0].value === initialExpiryColors[0] ? getSettings().creditExpiryColor : expiryColorInputs[0].value,
+        subscriptionExpiryColor: resetColorValues.get(expiryColorInputs[1]) === expiryColorInputs[1].value ? null : expiryColorInputs[1].value === initialExpiryColors[1] ? getSettings().subscriptionExpiryColor : expiryColorInputs[1].value,
         browserPath: selectedBrowser,
         resetPageUrl: resetPageUrl.value.trim(),
         resetNewsUrl: resetNewsUrl.value.trim(),

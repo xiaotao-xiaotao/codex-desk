@@ -133,3 +133,59 @@
 @media (prefers-reduced-motion: reduce) { .settings-proxy-modes label { transition: none; } .settings-proxy-address { animation: none; } }
 @keyframes settings-proxy-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .settings-tab { transition: none; } }
+
+#settings-panel-alerts .settings-color-value { width: 100%; max-width: 100px; font-family: monospace; font-size: 12px; }
+#settings-panel-alerts .settings-threshold-grid { grid-template-columns: minmax(0, 1fr); }
+#settings-panel-alerts .settings-threshold-item, #settings-panel-alerts .settings-expiry-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 100px; align-items: center; gap: 6px 10px; }
+#settings-panel-alerts .settings-threshold-heading { position: relative; grid-column: 1; grid-row: 1; padding-left: 26px; }
+#settings-panel-alerts .settings-threshold-color { left: 3px; bottom: 50%; transform: translateY(50%); }
+#settings-panel-alerts .settings-threshold-heading::after { inset: auto auto 50% 6px; transform: translateY(50%); }
+#settings-panel-alerts .settings-threshold-track { position: static; grid-column: 1; grid-row: 2; }
+#settings-panel-alerts .settings-threshold-input { grid-column: 2; grid-row: 1 / 3; }
+#settings-panel-alerts .settings-threshold-input input { padding: 0 6px; }
+#settings-panel-alerts .settings-threshold-item > .settings-color-control { grid-column: 3; grid-row: 1 / 3; }
+#settings-panel-alerts .settings-expiry-heading { grid-column: 1; }
+#settings-panel-alerts .settings-expiry-control, #settings-panel-alerts .settings-alert-button-preview { grid-column: 2; justify-self: end; }
+#settings-panel-alerts .settings-expiry-row > .settings-color-control { grid-column: 3; }
+@media (max-width: 420px) {
+  #settings-panel-alerts .settings-threshold-item, #settings-panel-alerts .settings-expiry-row { grid-template-columns: minmax(0, 1fr) 90px 90px; gap: 6px; }
+  #settings-panel-alerts .settings-expiry-control input[type="number"] { width: 65px; }
+  #settings-panel-alerts .settings-expiry-control::before { width: 63px; }
+}
+
+#settings-panel-alerts .settings-color-control { position: relative; display: block; min-width: 0; }
+#settings-panel-alerts .settings-color-value { padding-left: 26px; }
+.settings-color-swatch { position: absolute; z-index: 1; left: 7px; top: 50%; width: 12px; height: 12px; border-radius: 4px; background: var(--swatch-color); transform: translateY(-50%); cursor: pointer; }
+#settings-panel-alerts .settings-threshold-input, #settings-panel-alerts .settings-expiry-control { position: relative; }
+#settings-panel-alerts .settings-threshold-input > span, #settings-panel-alerts .settings-expiry-control > span { position: absolute; right: 8px; pointer-events: none; }
+#settings-panel-alerts .settings-threshold-input input { padding-right: 24px; }
+#settings-panel-alerts .settings-expiry-control input[type="number"] { padding-right: 24px; }
+#settings-panel-alerts .settings-threshold-input input[type="number"], #settings-panel-alerts .settings-expiry-control input[type="number"] { appearance: textfield; }
+#settings-panel-alerts .settings-threshold-input input::-webkit-inner-spin-button, #settings-panel-alerts .settings-expiry-control input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.settings-expiry-line-heading { display: flex; justify-content: space-between; gap: 8px; }
+.settings-expiry-line-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.settings-expiry-line-color-row { display: grid; gap: 4px; min-width: 0; }
+.settings-group input.settings-expiry-line-picker { position: absolute; left: 5px; top: 50%; width: 16px; height: 16px; padding: 0; opacity: 0; transform: translateY(-50%); }
+.settings-color-control:has(.settings-expiry-line-picker:focus-visible) { outline: 2px solid #91caff; outline-offset: 2px; }
+
+.settings-expiry-line-group { gap: 10px; }
+.settings-expiry-line-color-row > label, .settings-expiry-line-color-row > div > label { color: var(--settings-muted); font-size: var(--font-caption); }
+#settings-panel-alerts .settings-expiry-line-color-row .settings-color-value { max-width: none; }
+.settings-expiry-line-width-control { position: relative; display: block; }
+.settings-group input#settings-expiry-line-width { width: 100%; padding-right: 25px; }
+.settings-expiry-line-width-control > span { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--settings-muted); font-size: var(--font-caption); pointer-events: none; }
+.settings-expiry-line-preview { height: var(--preview-width, 1px); background: linear-gradient(to right, var(--preview-used, #ffd2d2), var(--preview-used, #ffd2d2) 48%, var(--preview-remaining, #8cba9d) 52%, var(--preview-remaining, #8cba9d)); }
+
+.settings-panel .settings-group { position: relative; }
+.settings-reset { display: inline-flex; align-items: center; gap: 3px; border: 0; padding: 1px 2px; color: var(--settings-muted); background: transparent; font: inherit; font-size: 9px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+.settings-reset::before { width: 9px; height: 9px; flex: 0 0 9px; background: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.settings-reset:hover { color: var(--lite-accent); }
+.settings-reset:focus-visible { outline: 2px solid #91caff; border-radius: 4px; }
+.settings-group > .settings-reset, .settings-expiry-line-heading > .settings-reset { position: absolute; top: 5px; right: 8px; }
+.settings-alerts-group > div:first-of-type, .settings-expiry-line-heading { padding-right: 20px; }
+.settings-header .settings-reset-all { display: grid; place-items: center; width: var(--control-size); height: var(--control-size); flex: 0 0 var(--control-size); align-self: center; margin-left: auto; padding: 0; border-radius: var(--control-radius); }
+.settings-header .settings-reset-all::before { width: 11px; height: 11px; }
+.settings-header .settings-reset-all:hover { background: var(--settings-selected); }
+
+.settings-panel:not(#settings-panel-alerts) .settings-group > .settings-reset { top: 4px; right: 8px; }

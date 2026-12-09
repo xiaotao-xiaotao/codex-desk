@@ -126,6 +126,7 @@
             <h2 id="settings-title" class="visually-hidden">设置</h2>
             <p id="settings-intro" class="settings-intro">配置网络连接和数据刷新方式，所有设置仅保存在本机。</p>
           </div>
+          <button type="button" class="settings-reset settings-reset-all" data-reset-settings="page"></button>
           <button id="settings-close" class="close-icon-button" type="button" aria-label="关闭设置"></button>
         </header>
         <div class="settings-tabs" role="tablist" aria-label="设置分类"></div>
@@ -133,6 +134,7 @@
           <!-- 新分类在面板声明唯一标识和翻译键，导航及键盘交互由视图自动接入。 -->
           <section id="settings-panel-connection" class="settings-panel" data-settings-category="connection" data-settings-label="settingsConnectionTab" role="tabpanel">
             <section class="settings-group settings-refresh-group">
+              <button type="button" class="settings-reset" data-reset-settings="refresh"></button>
               <label id="settings-refresh-label" for="settings-refresh-interval">自动刷新间隔</label>
               <p id="settings-refresh-hint" class="settings-hint">控制账户用量和账户状态的自动刷新间隔。</p>
               <select id="settings-refresh-interval" class="settings-refresh-select" aria-describedby="settings-refresh-hint">
@@ -143,16 +145,19 @@
               </select>
             </section>
             <section class="settings-group settings-refresh-group">
+              <button type="button" class="settings-reset" data-reset-settings="retry_max"></button>
               <label for="settings-retry-max" data-settings-layout-i18n="settingsRetryMax">自动重试间隔上限</label>
               <p id="settings-retry-max-hint" class="settings-hint" data-settings-layout-i18n="settingsRetryMaxHint">连续失败时逐步延长重试间隔；上限不会低于自动刷新间隔。</p>
               <select id="settings-retry-max" class="settings-refresh-select" aria-describedby="settings-retry-max-hint"></select>
             </section>
             <section class="settings-group">
+              <button type="button" class="settings-reset" data-reset-settings="retry_multipliers"></button>
               <label for="settings-retry-multipliers" data-settings-layout-i18n="settingsRetryMultipliers">自动重试倍数</label>
               <p id="settings-retry-multipliers-hint" class="settings-hint" data-settings-layout-i18n="settingsRetryMultipliersHint">按顺序输入 1–100 的倍数，用逗号分隔，最多 10 个；最后一档会持续使用。</p>
               <input id="settings-retry-multipliers" type="text" inputmode="decimal" autocomplete="off" value="1, 1.5, 2, 3, 5" aria-describedby="settings-retry-multipliers-hint settings-status" />
             </section>
             <section class="settings-group settings-window-size">
+              <button type="button" class="settings-reset" data-reset-settings="window_size"></button>
               <span class="settings-group-label" data-settings-layout-i18n="settingsWindowSize">窗口尺寸</span>
               <p class="settings-hint" data-settings-layout-i18n="settingsWindowSizeHint">宽 640–10000，高 480–10000（逻辑像素）。</p>
               <p id="settings-window-width-hint" class="visually-hidden" data-settings-layout-i18n="settingsWindowWidthHint">展开窗口的宽度，最小 640。</p>
@@ -168,6 +173,7 @@
           </section>
           <section id="settings-panel-proxy" class="settings-panel" data-settings-category="proxy" data-settings-label="settingsProxyTitle" role="tabpanel" hidden>
             <section class="settings-group settings-proxy-group" aria-labelledby="settings-proxy-title">
+              <button type="button" class="settings-reset" data-reset-settings="proxy"></button>
               <span id="settings-proxy-title" class="settings-group-label" data-settings-layout-i18n="settingsProxyTitle">网络代理</span>
               <div class="settings-proxy-modes" role="radiogroup" aria-labelledby="settings-proxy-title">
                 <label><input type="radio" name="proxyMode" value="off" /><span data-settings-layout-i18n="settingsProxyOff">关闭</span></label>
@@ -184,6 +190,7 @@
           </section>
           <section id="settings-panel-alerts" class="settings-panel" data-settings-category="alerts" data-settings-label="settingsAlertsTab" role="tabpanel" hidden>
             <section class="settings-group settings-alerts-group">
+              <button type="button" class="settings-reset" data-reset-settings="thresholds"></button>
               <div><span id="settings-quota-thresholds-label" class="settings-group-label">额度提醒阈值</span> <span id="settings-quota-thresholds-hint" class="settings-hint">（固定三个提醒档次，数值需依次递增。）</span></div>
               <div class="settings-threshold-grid" role="group" aria-labelledby="settings-quota-thresholds-label" aria-describedby="settings-quota-thresholds-hint settings-status">
                 <div class="settings-threshold-item">
@@ -193,6 +200,7 @@
                     <span aria-hidden="true">%</span>
                   </span>
                   <span class="settings-threshold-track" aria-hidden="true"><span></span></span>
+                  <span class="settings-color-control"><label class="settings-color-swatch" for="settings-quota-color-1" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-quota-color-1" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
                 </div>
                 <div class="settings-threshold-item">
                   <span class="settings-threshold-heading"><label id="settings-quota-threshold-medium" for="settings-quota-threshold-2">第二档</label><input id="settings-quota-color-2" class="settings-threshold-color" data-alert-level="2" type="color" value="#b94e00" aria-label="第二档颜色" /></span>
@@ -201,6 +209,7 @@
                     <span aria-hidden="true">%</span>
                   </span>
                   <span class="settings-threshold-track" aria-hidden="true"><span></span></span>
+                  <span class="settings-color-control"><label class="settings-color-swatch" for="settings-quota-color-2" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-quota-color-2" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
                 </div>
                 <div class="settings-threshold-item">
                   <span class="settings-threshold-heading"><label id="settings-quota-threshold-high" for="settings-quota-threshold-3">第三档</label><input id="settings-quota-color-3" class="settings-threshold-color" data-alert-level="3" type="color" value="#cf1322" aria-label="第三档颜色" /></span>
@@ -209,48 +218,79 @@
                     <span aria-hidden="true">%</span>
                   </span>
                   <span class="settings-threshold-track" aria-hidden="true"><span></span></span>
+                  <span class="settings-color-control"><label class="settings-color-swatch" for="settings-quota-color-3" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-quota-color-3" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
                 </div>
               </div>
             </section>
+            <section class="settings-group settings-expiry-line-group">
+              <div class="settings-expiry-line-heading"><button type="button" class="settings-reset" data-reset-settings="line"></button><span class="settings-group-label" data-settings-layout-i18n="settingsExpiryLineTitle"></span></div>
+              <div class="settings-expiry-line-controls">
+              <div class="settings-expiry-line-color-row">
+                <div><label for="settings-expiry-line-width" data-settings-layout-i18n="settingsExpiryLineWidth"></label><span class="settings-hint" data-settings-layout-i18n="settingsExpiryLineHiddenHint"></span></div>
+                <span class="settings-expiry-line-width-control"><input id="settings-expiry-line-width" type="number" min="0" max="10" step="1" value="1" aria-describedby="settings-expiry-line-width-hint" required /><span aria-hidden="true">px</span></span><span id="settings-expiry-line-width-hint" class="visually-hidden" data-settings-layout-i18n="settingsExpiryLineWidthHint"></span>
+              </div>
+              <div class="settings-expiry-line-color-row">
+                <label for="settings-expiry-line-used" data-settings-layout-i18n="settingsExpiryUsedColor"></label>
+                <span class="settings-color-control"><label class="settings-color-swatch" for="settings-expiry-line-used" aria-hidden="true"></label><input id="settings-expiry-line-used" class="settings-expiry-line-picker" type="color" value="#ffd2d2" /><input class="settings-color-value" data-color-for="settings-expiry-line-used" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
+              </div>
+              <div class="settings-expiry-line-color-row">
+                <label for="settings-expiry-line-remaining" data-settings-layout-i18n="settingsExpiryRemainingColor"></label>
+                <span class="settings-color-control"><label class="settings-color-swatch" for="settings-expiry-line-remaining" aria-hidden="true"></label><input id="settings-expiry-line-remaining" class="settings-expiry-line-picker" type="color" value="#8cba9d" /><input class="settings-color-value" data-color-for="settings-expiry-line-remaining" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
+              </div>
+              </div>
+              <div class="settings-expiry-line-preview" aria-hidden="true"></div>
+            </section>
             <section class="settings-group settings-expiry-row">
+              <button type="button" class="settings-reset" data-reset-settings="credit"></button>
               <div class="settings-expiry-heading"><label for="settings-credit-expiry-days" data-settings-layout-i18n="settingsCreditExpiryDays">重置卡临期提醒</label>
-              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示提醒标识（1–15 天）。</p>
+              <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示提醒（1–15 天）。</p>
               </div><div class="settings-expiry-control"><input id="settings-credit-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-credit-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="重置卡临期提醒颜色" /></div>
+              <span class="settings-color-control"><label class="settings-color-swatch" for="settings-credit-expiry-color" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-credit-expiry-color" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
             </section>
             <section class="settings-group settings-expiry-row">
+              <button type="button" class="settings-reset" data-reset-settings="subscription"></button>
               <div class="settings-expiry-heading"><label for="settings-subscription-expiry-days" data-settings-layout-i18n="settingsSubscriptionExpiryDays">会员临期提醒</label>
-              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">会员到期前多少天显示提醒标识（1–15 天）。</p>
+              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">会员到期前多少天显示提醒（1–15 天）。</p>
               </div><div class="settings-expiry-control"><input id="settings-subscription-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-subscription-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-subscription-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="会员临期提醒颜色" /></div>
+              <span class="settings-color-control"><label class="settings-color-swatch" for="settings-subscription-expiry-color" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-subscription-expiry-color" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
             </section>
             <section class="settings-group settings-expiry-row">
+              <button type="button" class="settings-reset" data-reset-settings="button"></button>
               <div class="settings-expiry-heading"><label for="settings-alert-button-color" data-settings-layout-i18n="settingsAlertButtonColor">提醒按钮配色</label><p id="settings-alert-button-color-hint" class="settings-hint" data-settings-layout-i18n="settingsAlertButtonColorHint">设置首页提醒开启后的按钮颜色。</p></div>
               <label class="settings-alert-button-preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 .8-2.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z" /><circle cx="7.5" cy="11" r=".7" /><circle cx="10" cy="7.5" r=".7" /><circle cx="14" cy="7.5" r=".7" /></svg><span data-settings-layout-i18n="quotaAlertEnableLabel">开启提醒</span><input id="settings-alert-button-color" class="settings-alert-button-color" type="color" value="#389e0d" aria-describedby="settings-alert-button-color-hint" /></label>
+              <span class="settings-color-control"><label class="settings-color-swatch" for="settings-alert-button-color" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-alert-button-color" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
             </section>
           </section>
           <section id="settings-panel-links" class="settings-panel" data-settings-category="links" data-settings-label="settingsLinksTab" role="tabpanel" hidden>
             <section class="settings-group">
+              <button type="button" class="settings-reset" data-reset-settings="browser"></button>
               <div><label class="settings-group-label" for="settings-browser" data-settings-layout-i18n="settingsBrowser">打开浏览器</label> <span id="settings-browser-hint" class="settings-hint" data-settings-layout-i18n="settingsBrowserHint">（用于网页和账户授权，登录时可临时更改；列表显示已检测到的浏览器。）</span></div>
               <select id="settings-browser" class="settings-refresh-select" aria-describedby="settings-browser-hint"></select>
             </section>
             <section class="settings-group">
+              <button type="button" class="settings-reset" data-reset-settings="reset_page"></button>
               <label for="settings-reset-page-url" data-settings-layout-i18n="settingsResetPageUrl">前往重置网址</label>
               <input id="settings-reset-page-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" />
             </section>
             <section class="settings-group">
-              <label for="settings-reset-news-url" data-settings-layout-i18n="settingsResetNewsUrl">重置动态网址</label>
+              <button type="button" class="settings-reset" data-reset-settings="reset_news"></button>
+              <label for="settings-reset-news-url" data-settings-layout-i18n="settingsResetNewsUrl">重置监控网址</label>
               <input id="settings-reset-news-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" />
             </section>
             <section class="settings-group">
+              <button type="button" class="settings-reset" data-reset-settings="browser_auth"></button>
               <label for="settings-browser-auth-url" data-settings-layout-i18n="settingsBrowserAuthUrl">ChatGPT 浏览器授权网址</label>
               <input id="settings-browser-auth-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" required />
             </section>
             <section class="settings-group">
+              <button type="button" class="settings-reset" data-reset-settings="device_auth"></button>
               <label for="settings-device-auth-url" data-settings-layout-i18n="settingsDeviceAuthUrl">ChatGPT 设备码授权网址</label>
               <input id="settings-device-auth-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="settings-status" required />
             </section>
           </section>
           <section id="settings-panel-privacy" class="settings-panel" data-settings-category="privacy" data-settings-label="settingsPrivacyTab" role="tabpanel" hidden>
             <section class="settings-group">
+              <button type="button" class="settings-reset" data-reset-settings="email"></button>
               <span id="settings-email-label" class="settings-group-label">邮箱显示</span>
               <div class="settings-proxy-modes" role="radiogroup" aria-labelledby="settings-email-label">
                 <label><input type="radio" name="emailVisibility" value="show" checked /><span id="settings-email-show">完整显示</span></label>

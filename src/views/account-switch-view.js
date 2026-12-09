@@ -1,7 +1,7 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
 import { displayEmail } from "../utils/email-privacy.js";
 import { populateBrowserOptions } from "../utils/browser-options.js";
-import { compactAvatarCountdown, isSubscriptionExpiring } from "../utils/date-formatters.js";
+import { compactAvatarCountdown, isSubscriptionExpiring, expiryProgress } from "../utils/date-formatters.js";
 
 const ICONS = {
   switch: '<path d="M4 8h15l-3-3M20 16H5l3 3"/>',
@@ -24,7 +24,7 @@ const SUCCESS_NOTICE_DURATION_MS = 4000;
 const LOGIN_POLL_INTERVAL_MS = 1000;
 
 /** 只接收账户摘要；所有名称/邮箱通过 textContent 渲染，凭据不进入 DOM。 */
-export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatResetAt, formatRelativeCountdown, getSubscriptionExpiryDays = () => 3, getAlertLevel = () => 0, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
+export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatResetAt, formatRelativeCountdown, getSubscriptionExpiryDays = () => 3, getExpiryLineWidth = () => 1, getAlertLevel = () => 0, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
   const page = document.querySelector("#accounts-section");
   const navigation = document.querySelector("#nav-accounts");
   const newAccountBadge = navigation.querySelector(".accounts-new-badge");
@@ -348,6 +348,14 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
     for (const { account, quota, renewing, timestamp } of ordered) {
       const row = document.createElement("article");
       row.className = `accounts-row${account.selected ? " is-selected" : ""}`;
+      if (timestamp !== null && !renewing && getExpiryLineWidth() > 0) {
+        const progress = expiryProgress(timestamp);
+        if (progress !== null) {
+          row.classList.add("has-expiry-progress");
+          row.style.setProperty("--expiry-line-progress", `${progress}%`);
+          row.style.setProperty("--expiry-line-blend", progress > 0 && progress < 100 ? "2%" : "0%");
+        }
+      }
       row.innerHTML = `<div class="accounts-row-identity"><span class="accounts-row-avatar"><span class="account-quota-list-avatar"></span></span><div class="accounts-row-person"><strong class="accounts-row-name"></strong><div class="accounts-row-meta"><span class="accounts-row-email">${icon("mail")}<span></span></span></div><div class="accounts-row-subscription"></div></div></div><div class="accounts-row-quotas"></div><div class="accounts-row-actions"></div>`;
       const avatar = row.querySelector(".account-quota-list-avatar");
       avatar.dataset.plan = quota?.planType?.trim().toLowerCase() || "";

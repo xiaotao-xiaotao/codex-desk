@@ -1,5 +1,5 @@
 import { displayEmail } from "../utils/email-privacy.js";
-import { isSubscriptionExpiring, compactAvatarCountdown } from "../utils/date-formatters.js";
+import { isSubscriptionExpiring, compactAvatarCountdown, expiryProgress } from "../utils/date-formatters.js";
 import { createLoadingOverlay } from "../utils/loading-overlay.js";
 
 const QUOTA_WARNING_REMAINING_PERCENT = 20;
@@ -22,6 +22,7 @@ export function createAccountQuotaMonitorView({
   formatRelativeCountdown,
   formatResetCountdown,
   getEmailVisibility = () => "show",
+  getExpiryLineWidth = () => 1,
   getCreditExpiryDays = () => 3,
   getSubscriptionExpiryDays = () => 3,
   getResetPageUrl = () => "",
@@ -74,6 +75,15 @@ export function createAccountQuotaMonitorView({
     const lowest = Math.min(...(snapshot.windows || []).map((window) => Number(window.remainingPercent)).filter(Number.isFinite));
     return lowest <= QUOTA_WARNING_REMAINING_PERCENT ? "attention" : "healthy";
   };
+
+  function showExpiryLine(element, timestamp) {
+    if (getExpiryLineWidth() === 0) return;
+    const progress = expiryProgress(timestamp);
+    if (progress === null) return;
+    element.classList.add("has-expiry-progress");
+    element.style.setProperty("--expiry-line-progress", `${progress}%`);
+    element.style.setProperty("--expiry-line-blend", progress > 0 && progress < 100 ? "2%" : "0%");
+  }
 
   function renderWindow(window, index, { showAlert = false, subscriptionActiveUntil } = {}) {
     const card = document.createElement("div");
@@ -257,6 +267,7 @@ export function createAccountQuotaMonitorView({
         const validExpiry = typeof expiresAt === "number" && Number.isFinite(expiresAt) && expiresAt > 0
           && !Number.isNaN(new Date(expiresAt * 1_000).getTime());
         if (validExpiry) {
+          showExpiryLine(credit, expiresAt);
           const countdown = expiresAt * 1_000 <= Date.now()
             ? t("accountSubscriptionExpired")
             : formatRelativeCountdown(expiresAt);
@@ -359,6 +370,9 @@ export function createAccountQuotaMonitorView({
     } else {
       const detail = document.createElement("article");
       detail.className = `account-quota-featured-card is-${statusOf(focused)}`;
+      if (focused.planType?.trim().toLowerCase() !== "free" && !validSubscriptionTime(focused.subscriptionRenewsAt)) {
+        showExpiryLine(detail, focused.subscriptionActiveUntil);
+      }
       const detailHeader = document.createElement("header");
       detailHeader.className = "account-quota-featured-header";
       const detailIdentity = document.createElement("div");
@@ -418,6 +432,9 @@ export function createAccountQuotaMonitorView({
     ordered.filter((snapshot) => !snapshot.selected && (selectedPlan === "all" || planKey(snapshot) === selectedPlan)).forEach((snapshot) => {
       const row = document.createElement("div");
       row.className = `account-quota-list-row${snapshot.success ? "" : " is-unavailable"}`;
+      if (snapshot.planType?.trim().toLowerCase() !== "free" && !validSubscriptionTime(snapshot.subscriptionRenewsAt)) {
+        showExpiryLine(row, snapshot.subscriptionActiveUntil);
+      }
       const rowIdentity = document.createElement("span"); rowIdentity.className = "account-quota-list-identity";
       const rowAvatar = document.createElement("i");
       const planName = snapshot.planType?.trim() || t("accountPlanUnavailable");
@@ -446,7 +463,10 @@ export function createAccountQuotaMonitorView({
         item.dataset.state = quotaStateOf(window.remainingPercent);
         const alertLevel = getAlertLevel(window.usedPercent);
         if (alertLevel) item.dataset.alertLevel = String(alertLevel);
-        const percentLabel = document.createElement("strong"); percentLabel.textContent = `${formatQuotaWindow(window.durationMinutes)} ${percent(window.remainingPercent)}`;
+        const heading = document.createElement("span"); heading.className = "account-quota-list-mini-heading";
+        const label = document.createElement("strong"); label.textContent = formatQuotaWindow(window.durationMinutes);
+        const value = document.createElement("strong"); value.textContent = percent(window.remainingPercent);
+        heading.append(label, value);
         const bar = document.createElement("i"); bar.style.setProperty("--mini-progress", `${item.dataset.state === "unavailable" ? 0 : window.remainingPercent}%`);
         const resetLabel = document.createElement("small");
         const resetCountdown = document.createElement("span");
@@ -459,7 +479,7 @@ export function createAccountQuotaMonitorView({
           resetDate.textContent = formatResetAt(window.resetsAt);
           resetLabel.append(resetDate);
         }
-        item.append(percentLabel, bar, resetLabel);
+        item.append(heading, bar, resetLabel);
         mini.append(item);
       });
       row.append(rowIdentity);
