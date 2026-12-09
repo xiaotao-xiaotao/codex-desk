@@ -259,7 +259,6 @@ export function createAccountQuotaMonitorView({
         if (validExpiry) {
           const countdown = expiresAt * 1_000 <= Date.now()
             ? t("accountSubscriptionExpired")
-            : featured ? t("accountSubscriptionExpiryCountdown", { value: formatRelativeCountdown(expiresAt) })
             : formatRelativeCountdown(expiresAt);
           const description = document.createElement("span");
           description.className = "account-quota-credit-description";

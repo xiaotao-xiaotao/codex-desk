@@ -106,6 +106,7 @@
 .account-quota-credits-count::after { display: inline-block; width: 1px; height: 12px; margin-inline-start: 6px; vertical-align: middle; background: var(--lite-border); content: ""; }
 .account-quota-list-row .account-quota-credits-count::after { content: none; }
 .account-quota-list-credit { position: relative; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; padding: 2px 5px; line-height: 1.25; white-space: nowrap; }
+.account-quota-list-row .account-quota-list-credit:first-child { padding-inline-start: 0; }
 .account-quota-list-credit::after { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; border: solid color-mix(in srgb, var(--lite-accent) 35%, transparent); border-width: 0 1px 1px; content: ""; pointer-events: none; }
 .account-quota-list-row .account-quota-list-credit::after { content: none; }
 .account-quota-list-row .account-quota-list-credit + .account-quota-list-credit::before { color: var(--lite-muted); content: "|"; font-weight: 400; }
