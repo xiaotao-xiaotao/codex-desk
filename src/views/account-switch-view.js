@@ -1,6 +1,7 @@
 import { renderCloseIconButton } from "../utils/close-icon-button.js";
 import { displayEmail } from "../utils/email-privacy.js";
 import { populateBrowserOptions } from "../utils/browser-options.js";
+import { createLoadingOverlay } from "../utils/loading-overlay.js";
 import { compactAvatarCountdown, isSubscriptionExpiring, expiryProgress } from "../utils/date-formatters.js";
 
 const ICONS = {
@@ -26,6 +27,9 @@ const LOGIN_POLL_INTERVAL_MS = 1000;
 /** 只接收账户摘要；所有名称/邮箱通过 textContent 渲染，凭据不进入 DOM。 */
 export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatResetAt, formatRelativeCountdown, getSubscriptionExpiryDays = () => 3, getExpiryLineWidth = () => 1, getAlertLevel = () => 0, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
   const page = document.querySelector("#accounts-section");
+  const quotaLoadingOverlay = createLoadingOverlay({ container: page, className: "accounts-quota-loading" });
+  quotaLoadingOverlay.show(t("readingLocalData"), t("loadingQuotaDescription"));
+  let quotaLoadingFinished = false;
   const navigation = document.querySelector("#nav-accounts");
   const newAccountBadge = navigation.querySelector(".accounts-new-badge");
   const trigger = document.querySelector("#account-switch-open");
@@ -75,6 +79,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
   document.body.append(dialog);
   // 列表常驻独立栏目，额度监控与账户管理共享入口但互不覆盖 DOM。
   const management = document.createElement("div");
+  management.hidden = true;
   management.className = "accounts-management-panel";
   management.innerHTML = `<header class="accounts-page-header"><div class="accounts-page-context"><h3></h3><span class="accounts-count"></span></div></header>`;
   page.append(management);
@@ -576,6 +581,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
   }
 
   function updateLanguage() {
+    if (quotaLoadingOverlay.isVisible()) quotaLoadingOverlay.setMessage(t("readingLocalData"), t("loadingQuotaDescription"));
     flow.querySelectorAll("[data-account-flow-i18n]").forEach((element) => {
       element.textContent = t(element.dataset.accountFlowI18n);
       if (element.classList.contains("accounts-flow-note")) element.title = element.textContent;
@@ -656,5 +662,5 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
   find(".accounts-back").addEventListener("click", () => { void closeEditor(); });
   editor.addEventListener("submit", submit);
   updateLanguage();
-  return { updateLanguage, checkCurrentAccount, setQuotas: (items) => { quotas = items; if (snapshot && !busy) renderList(); }, activate: () => { if (!busy) { setFeedback(null); void refresh(); } } };
+  return { updateLanguage, checkCurrentAccount, finishQuotaLoading: () => { if (!quotaLoadingFinished) { quotaLoadingFinished = true; management.hidden = false; quotaLoadingOverlay.hide(); } }, setQuotas: (items) => { quotas = items; if (snapshot && !busy) renderList(); }, activate: () => { if (!busy) { setFeedback(null); void refresh(); } } };
 }

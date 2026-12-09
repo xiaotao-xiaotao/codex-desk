@@ -224,7 +224,7 @@ refreshController = createRefreshController({
   setStatus,
   onRefreshingChange: (isRefreshing) => {
     setRefreshIconButtonLoading(refreshButton, isRefreshing);
-    if (!isRefreshing) renderAccountSyncTime();
+    if (!isRefreshing) { accountSwitchView.finishQuotaLoading(); renderAccountSyncTime(); }
   },
   onAvailabilityChange: (available) => {
     dashboardUnavailable = !available;
@@ -604,6 +604,7 @@ async function bootstrap() {
     setStatus(t("settingsSaveFailed", { error: String(error) }), "error");
     accountQuotaMonitorView.setError(error);
     quotaView.showReadFailure(true);
+    accountSwitchView.finishQuotaLoading();
     return;
   }
   // 首次启动需要立即读取；后续从悬浮球展开只恢复视图，刷新仍由定时器或用户操作触发。
