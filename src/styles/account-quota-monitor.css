@@ -5,7 +5,7 @@
 .account-quota-feedback { margin: 14px 0 0; color: var(--lite-muted); font-size: 11px; }
 .account-quota-feedback[data-kind="success"] { display: none; }
 .account-quota-feedback[data-kind="error"] { color: #d95d67; }
-.account-quota-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.account-quota-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .account-quota-featured { display: block; }
 .account-quota-featured-card { position: relative; padding: 4px 18px 18px; border: 1px solid var(--lite-border); border-radius: 16px; background: var(--lite-surface); box-shadow: 0 8px 24px rgba(18, 102, 214, .08); }
 .account-quota-featured-expiry { position: absolute; top: 0; right: 12px; max-width: calc(100% - 24px); padding: 4px 12px; overflow: hidden; border-radius: 6px; color: var(--lite-accent); background: var(--lite-surface); box-shadow: inset 0 0 0 1px var(--lite-border); font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; transform: translateY(-50%); }
@@ -46,8 +46,6 @@
 /* 账户列固定宽度，避免宽窗口放大账户与额度间的空白；重置卡仍在底部横向铺开。 */
 .account-quota-list-row { --account-identity-width: 280px; position: relative; display: grid; grid-template-columns: var(--account-identity-width) minmax(340px, 1fr); grid-template-areas: "identity quota"; align-items: center; gap: 6px 10px; width: 100%; min-width: 660px; padding: 8px 16px 14px; border: 1px solid var(--lite-border); border-radius: 14px; color: var(--lite-ink); background: var(--lite-surface); box-shadow: 0 5px 18px rgba(18, 102, 214, .04); text-align: left; }
 .account-quota-list-row::before { position: absolute; top: 12px; bottom: 12px; left: calc(16px + var(--account-identity-width) - 7px); width: 1px; background: var(--lite-border); content: ""; pointer-events: none; }
-.account-quota-list-row:nth-child(odd):not(:last-child) { margin-bottom: -12px; border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
-.account-quota-list-row:nth-child(even) { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 .account-quota-list-identity { grid-area: identity; display: flex; align-items: center; gap: 10px; min-width: 0; padding-inline-end: 12px; }
 .account-quota-list-identity .account-quota-featured-expiry { position: static; width: fit-content; max-width: 100%; padding: 1px 8px; padding-inline-start: 0; background: transparent; box-shadow: none; font-size: 12px; font-weight: 400; line-height: 14px; transform: none; }
 .account-quota-list-identity .account-quota-featured-expiry:not(.is-expiring) { color: var(--lite-muted); }
