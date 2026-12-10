@@ -203,9 +203,9 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       feedback.hidden = !visible;
       feedback.dataset.kind = kind;
       feedback.classList.toggle("is-switch-result", visible && switchResult);
-      feedback.classList.toggle("is-switch-toast", visible && key === "accountsSwitchToast");
+      feedback.classList.toggle("is-switch-toast", visible && switchResult);
       feedback.textContent = visible ? t(key, values) : "";
-      if (visible && key === "accountsSwitchToast") {
+      if (visible && switchResult) {
         const name = document.createElement("strong");
         name.textContent = values.name;
         feedback.append(name);
