@@ -38,6 +38,8 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   const windowWidth = document.querySelector("#settings-window-width");
   const windowHeight = document.querySelector("#settings-window-height");
   const expiryLineWidth = document.querySelector("#settings-expiry-line-width");
+  const watermarkSize = document.querySelector("#settings-watermark-size");
+  const watermarkOffset = document.querySelector("#settings-watermark-offset");
   const expiryLineUsedColor = document.querySelector("#settings-expiry-line-used");
   const expiryLineRemainingColor = document.querySelector("#settings-expiry-line-remaining");
   const creditExpiryDays = document.querySelector("#settings-credit-expiry-days");
@@ -69,6 +71,25 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   const storageHint = document.querySelector("#settings-storage-hint");
   let storagePath = null;
   let storageError = null;
+
+  function clampNumberInput(input, clampPositiveMinimum = false) {
+    if (!(input instanceof HTMLInputElement) || input.type !== "number" || input.value === "") return false;
+    const value = input.valueAsNumber;
+    if (!Number.isFinite(value)) return false;
+    const min = input.min === "" ? -Infinity : Number(input.min);
+    const max = input.max === "" ? Infinity : Number(input.max);
+    // 正数下限可能是多位数，输入过程中保留前缀，失焦后再修正。
+    const clamped = Math.min(max, min <= 0 || clampPositiveMinimum ? Math.max(min, value) : value);
+    if (clamped === value) return false;
+    input.value = String(clamped);
+    return true;
+  }
+
+  // 在预览监听器之前修正范围，使数字输入和预览同步。
+  form.addEventListener("input", (event) => clampNumberInput(event.target), true);
+  form.addEventListener("blur", (event) => {
+    if (clampNumberInput(event.target, true)) event.target.dispatchEvent(new Event("input", { bubbles: true }));
+  }, true);
   let readingStoragePath = false;
   let saving = false;
   let statusTimer = null;
@@ -194,6 +215,9 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     windowWidth.value = String(settings.windowWidth);
     windowHeight.value = String(settings.windowHeight);
     expiryLineWidth.value = String(settings.expiryLineWidth);
+    watermarkSize.value = String(settings.expiryWatermarkSize);
+    watermarkOffset.value = String(settings.expiryWatermarkOffset);
+    watermarkSize.dispatchEvent(new Event("input"));
     expiryLineUsedColor.value = settings.expiryLineUsedColor;
     expiryLineRemainingColor.value = settings.expiryLineRemainingColor;
     [expiryLineUsedColor, expiryLineRemainingColor].forEach((input) => input.dispatchEvent(new Event("input")));
@@ -316,6 +340,17 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
     expiryLinePreview.style.setProperty("--preview-remaining", expiryLineRemainingColor.value);
   }
   [expiryLineWidth, expiryLineUsedColor, expiryLineRemainingColor].forEach((input) => input.addEventListener("input", renderExpiryLinePreview));
+  const watermarkPreview = dialog.querySelector(".settings-watermark-preview");
+  const watermarkPreviewText = watermarkPreview.querySelector(".settings-watermark-preview-text");
+  function renderWatermarkPreview() {
+    const size = watermarkSize.checkValidity() ? Number(watermarkSize.value) : 0;
+    const offset = watermarkOffset.checkValidity() ? Number(watermarkOffset.value) : 0;
+    watermarkPreview.style.setProperty("--preview-watermark-size", `${size}px`);
+    watermarkPreview.style.setProperty("--preview-watermark-offset", `${offset}px`);
+    watermarkPreview.style.setProperty("--preview-watermark-color", expiryColorInputs[1].value);
+    watermarkPreviewText.hidden = size === 0;
+  }
+  [watermarkSize, watermarkOffset, expiryColorInputs[1]].forEach((input) => input.addEventListener("input", renderWatermarkPreview));
   function resetSettings(group) {
     const defaults = normalizeSettings({});
     const setValue = (input, value) => {
@@ -364,6 +399,10 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
       setValue(expiryLineUsedColor, defaults.expiryLineUsedColor);
       setValue(expiryLineRemainingColor, defaults.expiryLineRemainingColor);
     }
+    if (group === "all" || group === "watermark") {
+      setValue(watermarkSize, defaults.expiryWatermarkSize);
+      setValue(watermarkOffset, defaults.expiryWatermarkOffset);
+    }
     if (group === "all" || group === "credit") {
       setValue(creditExpiryDays, defaults.creditExpiryDays);
       resetColor(expiryColorInputs[0], "--credit-expiry-color", "--expiry-color");
@@ -386,7 +425,6 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
   thresholdInputs.forEach((input) => input.addEventListener("input", () => input.closest(".settings-threshold-item").style.setProperty("--threshold-progress", `${Math.min(100, Math.max(0, Number(input.value) || 0))}%`)));
   [creditExpiryDays, subscriptionExpiryDays].forEach((input) => input.addEventListener("input", () => {
     const max = Number(input.max);
-    if (Number(input.value) > max) input.value = input.max;
     input.closest(".settings-expiry-control").style.setProperty("--expiry-progress", `${Math.min(max, Math.max(0, Number(input.value) || 0)) / max * 100}%`);
   }));
   proxyModes.forEach((input) => input.addEventListener("change", renderProxyMode));
@@ -438,6 +476,13 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
       showStatus(t("settingsExpiryLineWidthInvalid"), "error");
       focusField(expiryLineWidth);
       return;
+    }
+    for (const input of [watermarkSize, watermarkOffset]) {
+      if (!input.checkValidity()) {
+        showStatus(t(input === watermarkSize ? "settingsWatermarkSizeInvalid" : "settingsWatermarkOffsetInvalid"), "error");
+        focusField(input);
+        return;
+      }
     }
     const invalidColor = colorValues.find((input) => !/^#[0-9a-f]{6}$/i.test(input.value));
     if (invalidColor) {
@@ -495,6 +540,8 @@ export function createSettingsDialogView({ t, invoke, getSettings, onSave, onRea
         quotaAlertColors: colorInputs.map((input, index) => resetColorValues.get(input) === input.value ? null : input.value === initialColors[index] ? getSettings().quotaAlertColors[index] : input.value),
         quotaAlertButtonColor: resetColorValues.get(alertButtonColor) === alertButtonColor.value ? null : alertButtonColor.value === initialAlertButtonColor ? getSettings().quotaAlertButtonColor : alertButtonColor.value,
         expiryLineWidth: Number(expiryLineWidth.value),
+        expiryWatermarkSize: Number(watermarkSize.value),
+        expiryWatermarkOffset: Number(watermarkOffset.value),
         expiryLineUsedColor: expiryLineUsedColor.value,
         expiryLineRemainingColor: expiryLineRemainingColor.value,
         creditExpiryDays: Number(creditExpiryDays.value),

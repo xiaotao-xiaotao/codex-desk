@@ -78,6 +78,9 @@ const settingsController = createSettingsController({
 function applyAlertColors() {
   const settings = settingsController.getSettings();
   document.documentElement.style.setProperty("--expiry-line-width", `${settings.expiryLineWidth}px`);
+  document.documentElement.style.setProperty("--expiry-watermark-size", `${settings.expiryWatermarkSize}px`);
+  document.documentElement.style.setProperty("--expiry-watermark-offset", `${settings.expiryWatermarkOffset}px`);
+  document.documentElement.toggleAttribute("data-hide-expiry-watermark", settings.expiryWatermarkSize === 0);
   document.documentElement.style.setProperty("--expiry-line-used-color", settings.expiryLineUsedColor);
   document.documentElement.style.setProperty("--expiry-line-remaining-color", settings.expiryLineRemainingColor);
   document.documentElement.toggleAttribute("data-custom-alert-button-color", Boolean(settings.quotaAlertButtonColor));

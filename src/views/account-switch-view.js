@@ -363,16 +363,19 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       }
       row.innerHTML = `<div class="accounts-row-identity"><span class="accounts-row-avatar"><span class="account-quota-list-avatar"></span></span><div class="accounts-row-person"><strong class="accounts-row-name"></strong><div class="accounts-row-meta"><span class="accounts-row-email">${icon("mail")}<span></span></span></div><div class="accounts-row-subscription"></div></div></div><div class="accounts-row-quotas"></div><div class="accounts-row-actions"></div>`;
       const avatar = row.querySelector(".account-quota-list-avatar");
+      const person = row.querySelector(".accounts-row-person");
+      const expiring = timestamp !== null && isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays());
       avatar.dataset.plan = quota?.planType?.trim().toLowerCase() || "";
       avatar.textContent = quota?.planType?.trim() || t("accountPlanUnavailable");
       if (timestamp !== null) {
         const countdown = document.createElement("span");
-        countdown.className = "account-quota-avatar-countdown";
+        countdown.className = "account-quota-expiry-watermark";
         countdown.textContent = compactAvatarCountdown(timestamp * 1_000 <= Date.now()
           ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired")
           : formatRelativeCountdown(timestamp));
-        avatar.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
-        avatar.append(countdown);
+        avatar.classList.toggle("is-expiring", expiring);
+        countdown.classList.toggle("is-expiring", expiring);
+        person.append(countdown);
       }
       row.querySelector("strong").textContent = account.label;
       row.querySelector("strong").title = account.label;
@@ -384,7 +387,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         const selected = document.createElement("span");
         selected.className = "visually-hidden";
         selected.textContent = t("accountsSelected");
-        row.querySelector(".accounts-row-person").append(selected);
+        person.append(selected);
       }
       const quotaColumns = row.querySelector(".accounts-row-quotas");
       const windows = [...(quota?.windows || [])].sort((a, b) => (a.durationMinutes || 0) - (b.durationMinutes || 0)).slice(0, 2);
@@ -411,7 +414,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       else if (timestamp !== null) {
         label.textContent = formatResetAt(timestamp);
         label.classList.add("accounts-subscription-date");
-        subscription.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+        subscription.classList.toggle("is-expiring", expiring);
       } else label.textContent = t("accountSubscriptionExpiryUnknown");
       const actions = row.querySelector(".accounts-row-actions");
       const switchButton = document.createElement("button");
@@ -469,7 +472,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         showList();
         setFeedback(
           result.restartError ? "accountsRestartFailed" : syncFailed ? "accountsSyncFailed" : result.restarted ? "accountsSwitchToast" : "accountsSwitched",
-          { error: result.restartError, name: account.label },
+          { name: account.label },
           result.restartError || syncFailed || !result.restarted ? "pending" : "success",
         );
       } else {
@@ -479,8 +482,12 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         showList(); setFeedback(kind === "remove" ? "accountsRemoved" : kind === "enable" ? "accountsFileEnabled" : "accountsSaved");
       }
     } catch (error) {
-      setFeedback("accountsFailed", { error: String(error) }, "error");
-      if (kind === "switch" && !changed) await onAfterSwitch({ changed: false });
+      if (kind === "switch") {
+        setFeedback("accountsSwitchFailed", {}, "error");
+        if (!changed) await onAfterSwitch({ changed: false });
+      } else {
+        setFeedback("accountsFailed", { error: String(error) }, "error");
+      }
     } finally {
       setBusy(false);
       if (action) (action.kind === "login" ? loginSession ? find(".accounts-cancel") : input : action.kind === "save" || action.kind === "rename" ? input : find(".accounts-submit")).focus();

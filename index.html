@@ -222,6 +222,13 @@
                 </div>
               </div>
             </section>
+            <section class="settings-group settings-expiry-row">
+              <button type="button" class="settings-reset" data-reset-settings="subscription"></button>
+              <div class="settings-expiry-heading"><label for="settings-subscription-expiry-days" data-settings-layout-i18n="settingsSubscriptionExpiryDays">订阅临期提醒</label>
+              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">到期前多少天变色（1–15 天）。</p>
+              </div><div class="settings-expiry-control"><input id="settings-subscription-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-subscription-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-subscription-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="订阅临期提醒颜色" /></div>
+              <span class="settings-color-control"><label class="settings-color-swatch" for="settings-subscription-expiry-color" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-subscription-expiry-color" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
+            </section>
             <section class="settings-group settings-expiry-line-group">
               <div class="settings-expiry-line-heading"><button type="button" class="settings-reset" data-reset-settings="line"></button><span class="settings-group-label" data-settings-layout-i18n="settingsExpiryLineTitle"></span></div>
               <div class="settings-expiry-line-controls">
@@ -240,19 +247,20 @@
               </div>
               <div class="settings-expiry-line-preview" aria-hidden="true"></div>
             </section>
+            <section class="settings-group settings-expiry-line-group settings-watermark-group">
+              <div class="settings-watermark-preview" aria-hidden="true"><span class="settings-watermark-preview-text" data-settings-layout-i18n="settingsWatermarkPreviewCountdown"></span></div>
+              <div class="settings-expiry-line-heading"><button type="button" class="settings-reset" data-reset-settings="watermark"></button><span class="settings-group-label" data-settings-layout-i18n="settingsWatermarkTitle"></span></div>
+              <div class="settings-expiry-line-controls settings-watermark-controls">
+                <div class="settings-expiry-line-color-row"><div><label for="settings-watermark-size" data-settings-layout-i18n="settingsWatermarkSize"></label><span class="settings-hint" data-settings-layout-i18n="settingsExpiryLineHiddenHint"></span></div><span class="settings-expiry-line-width-control"><input id="settings-watermark-size" type="number" min="0" max="35" step="1" value="22" aria-describedby="settings-watermark-size-hint" required /><span aria-hidden="true">px</span></span><span id="settings-watermark-size-hint" class="visually-hidden" data-settings-layout-i18n="settingsWatermarkSizeHint"></span></div>
+                <div class="settings-expiry-line-color-row"><div><label for="settings-watermark-offset" data-settings-layout-i18n="settingsWatermarkOffset"></label><span id="settings-watermark-offset-hint" class="settings-hint" data-settings-layout-i18n="settingsWatermarkOffsetHint"></span></div><span class="settings-expiry-line-width-control"><input id="settings-watermark-offset" type="number" min="-100" max="0" step="1" value="0" aria-describedby="settings-watermark-offset-hint" required /><span aria-hidden="true">px</span></span></div>
+              </div>
+            </section>
             <section class="settings-group settings-expiry-row">
               <button type="button" class="settings-reset" data-reset-settings="credit"></button>
               <div class="settings-expiry-heading"><label for="settings-credit-expiry-days" data-settings-layout-i18n="settingsCreditExpiryDays">重置卡临期提醒</label>
               <p id="settings-credit-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsCreditExpiryDaysHint">重置卡到期前多少天显示提醒（1–15 天）。</p>
               </div><div class="settings-expiry-control"><input id="settings-credit-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-credit-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-credit-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="重置卡临期提醒颜色" /></div>
               <span class="settings-color-control"><label class="settings-color-swatch" for="settings-credit-expiry-color" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-credit-expiry-color" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
-            </section>
-            <section class="settings-group settings-expiry-row">
-              <button type="button" class="settings-reset" data-reset-settings="subscription"></button>
-              <div class="settings-expiry-heading"><label for="settings-subscription-expiry-days" data-settings-layout-i18n="settingsSubscriptionExpiryDays">订阅临期提醒</label>
-              <p id="settings-subscription-expiry-days-hint" class="settings-hint" data-settings-layout-i18n="settingsSubscriptionExpiryDaysHint">订阅到期前多少天将头像和到期信息变色（1–15 天）。</p>
-              </div><div class="settings-expiry-control"><input id="settings-subscription-expiry-days" type="number" min="1" max="15" step="1" value="3" aria-describedby="settings-subscription-expiry-days-hint settings-status" required /><span data-settings-layout-i18n="settingsDaysUnit">天</span><input id="settings-subscription-expiry-color" class="settings-expiry-color" type="color" value="#d46b08" aria-label="订阅临期提醒颜色" /></div>
-              <span class="settings-color-control"><label class="settings-color-swatch" for="settings-subscription-expiry-color" aria-hidden="true"></label><input class="settings-color-value" data-color-for="settings-subscription-expiry-color" type="text" spellcheck="false" maxlength="7" placeholder="#RRGGBB" /></span>
             </section>
             <section class="settings-group settings-expiry-row">
               <button type="button" class="settings-reset" data-reset-settings="button"></button>

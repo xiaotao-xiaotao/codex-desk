@@ -168,7 +168,7 @@ export function createAccountQuotaMonitorView({
     return error;
   }
 
-  function renderSubscriptionExpiry(snapshot, avatar, { featured = false, card } = {}) {
+  function renderSubscriptionExpiry(snapshot, avatar, { featured = false, card, watermarkContainer = card } = {}) {
     const expiry = document.createElement("span");
     expiry.className = `account-quota-subscription${featured ? " account-quota-featured-subscription" : ""}`;
     // 免费套餐没有订阅有效期，用账户类型说明替代未知提示。
@@ -188,24 +188,29 @@ export function createAccountQuotaMonitorView({
       expiry.textContent = t("accountSubscriptionExpiryUnknown");
       return expiry;
     }
-    avatar.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+    const expiring = isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays());
+    avatar.classList.toggle("is-expiring", expiring);
     const status = timestamp * 1_000 <= Date.now()
       ? t(renewing ? "accountSubscriptionRenewalDue" : "accountSubscriptionExpired")
       : !featured && !renewing ? formatRelativeCountdown(timestamp)
       : t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatRelativeCountdown(timestamp) });
     const ribbon = document.createElement("time");
     ribbon.className = "account-quota-featured-expiry";
-    ribbon.classList.toggle("is-expiring", isSubscriptionExpiring(timestamp, renewing, getSubscriptionExpiryDays()));
+    ribbon.classList.toggle("is-expiring", expiring);
     ribbon.dateTime = new Date(timestamp * 1_000).toISOString();
     ribbon.textContent = featured || renewing
       ? t(renewing ? "accountSubscriptionRenewalCountdown" : "accountMembershipExpiryCountdown", { value: formatResetAt(timestamp) })
       : formatResetAt(timestamp);
     const countdown = document.createElement("span");
-    countdown.className = "account-quota-avatar-countdown";
+    countdown.className = "account-quota-expiry-watermark";
     countdown.textContent = compactAvatarCountdown(timestamp * 1_000 <= Date.now() ? status : formatRelativeCountdown(timestamp));
-    if (!featured) avatar.title += `\n${status} · ${formatResetAt(timestamp)}`;
-    avatar.append(countdown);
+    countdown.classList.toggle("is-expiring", expiring);
     card.append(ribbon);
+    if (!featured) {
+      avatar.title += `\n${status} · ${formatResetAt(timestamp)}`;
+      countdown.setAttribute("aria-hidden", "true");
+    }
+    watermarkContainer.append(countdown);
     return null;
   }
 
@@ -383,12 +388,14 @@ export function createAccountQuotaMonitorView({
       detailAvatar.textContent = focused.planType?.trim() || t("accountPlanUnavailable");
       detailAvatar.title = `${t("accountPlan")}：${detailAvatar.textContent}`;
       const detailName = document.createElement("div");
+      detailName.className = "account-quota-featured-person";
       detailName.innerHTML = `<div class="account-quota-featured-name"><strong></strong></div><div class="account-quota-featured-meta"><span class="account-quota-featured-email"></span><span class="account-quota-featured-badge"></span></div>`;
-      detailName.querySelector("strong").textContent = focused.label;
-      detailName.querySelector("strong").title = focused.label;
+      const nameRow = detailName.querySelector(".account-quota-featured-name");
+      nameRow.firstElementChild.textContent = focused.label;
+      nameRow.firstElementChild.title = focused.label;
       detailName.querySelector(".account-quota-featured-email").textContent = displayEmail(focused.email || t("accountsEmailUnknown"), getEmailVisibility());
       const detailBadge = detailName.querySelector(".account-quota-featured-badge");
-      const subscriptionExpiry = renderSubscriptionExpiry(focused, detailAvatar, { featured: true, card: detail });
+      const subscriptionExpiry = renderSubscriptionExpiry(focused, detailAvatar, { featured: true, card: detail, watermarkContainer: nameRow });
       if (subscriptionExpiry) detailBadge.append(subscriptionExpiry);
       detailIdentity.append(detailAvatar, detailName);
       detailHeader.append(detailIdentity);

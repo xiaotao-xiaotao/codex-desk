@@ -44,6 +44,8 @@ export function normalizeSettings(value) {
     quotaAlertButtonColor: /^#[0-9a-f]{6}$/i.test(value?.quotaAlertButtonColor ?? "") ? value.quotaAlertButtonColor.toLowerCase() : null,
     creditExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.creditExpiryColor ?? "") ? value.creditExpiryColor.toLowerCase() : null,
     subscriptionExpiryColor: /^#[0-9a-f]{6}$/i.test(value?.subscriptionExpiryColor ?? "") ? value.subscriptionExpiryColor.toLowerCase() : null,
+    expiryWatermarkSize: Number.isInteger(value?.expiryWatermarkSize) && value.expiryWatermarkSize >= 0 && value.expiryWatermarkSize <= 35 ? value.expiryWatermarkSize : 22,
+    expiryWatermarkOffset: Number.isInteger(value?.expiryWatermarkOffset) && value.expiryWatermarkOffset >= -100 && value.expiryWatermarkOffset <= 0 ? value.expiryWatermarkOffset : 0,
     expiryLineWidth: Number.isInteger(value?.expiryLineWidth) && value.expiryLineWidth >= 0 && value.expiryLineWidth <= 10 ? value.expiryLineWidth : 1,
     expiryLineUsedColor: /^#[0-9a-f]{6}$/i.test(value?.expiryLineUsedColor ?? "") ? value.expiryLineUsedColor.toLowerCase() : "#ffd2d2",
     expiryLineRemainingColor: /^#[0-9a-f]{6}$/i.test(value?.expiryLineRemainingColor ?? "") ? value.expiryLineRemainingColor.toLowerCase() : "#8cba9d",
