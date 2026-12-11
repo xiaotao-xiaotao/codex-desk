@@ -1,31 +1,45 @@
 {
-  "version": "2.0.0-lite.4.1",
-  "publishedAt": "2026-12-09",
+  "version": "2.0.0-lite.5",
+  "publishedAt": "2026-12-11",
   "releaseNotes": {
     "zh-CN": [
-      "额度看板的账户卡片间距统一为 8px，重置卡倒计时与额度列对齐并去掉重复的“到期”标签。",
-      "设置页显示完整的 config.json 路径，并更新看板和设置截图。",
-      "新增 Windows 和 macOS 免安装 ZIP。"
+      "新增订阅到期倒计时水印，在当前账户和账户列表中显示剩余时间；可调整文字大小（0–35 px）和水平偏移（-100–0 px），大小设为 0 可隐藏。",
+      "新增订阅到期进度线，区分已过时间和剩余时间；支持分别设置颜色和线宽（0–10 px），线宽设为 0 可隐藏。",
+      "订阅临期提醒支持设置提前 1–15 天变色及提醒颜色；重置卡临期提醒也可单独设置天数和颜色。",
+      "提醒设置新增分组恢复默认，并支持恢复当前设置页面的默认值；补充水印和进度线的取值范围提示。",
+      "账户管理页首次读取额度时显示加载提示，避免数据尚未就绪就展示账户列表。",
+      "统一账号切换结果提示的样式与名称显示，优化订阅临期提醒和进度线的说明文案。",
+      "更新中英文主页及提醒设置等演示截图；截图中的账户与额度均为虚构数据。"
     ],
     "zh-TW": [
-      "帳戶卡片間距統一為 8px，重設卡顯示倒數與日期。",
-      "設定頁顯示完整的 config.json 路徑，並更新截圖。",
-      "新增 Windows 和 macOS 免安裝 ZIP。"
+      "新增訂閱到期倒數浮水印，可調整文字大小與水平位移，大小設為 0 可隱藏。",
+      "新增訂閱到期進度線，可設定線寬及已過時間、剩餘時間的顏色，線寬設為 0 可隱藏。",
+      "可分別設定訂閱及重設卡的臨期提醒天數與顏色，提醒設定支援分組及目前頁面恢復預設值。",
+      "帳戶管理首次讀取額度時顯示載入提示，並統一帳戶切換結果的樣式與名稱顯示。",
+      "更新首頁和提醒設定等示意圖片；帳戶與額度資料均為虛構。"
     ],
     "en": [
-      "Account cards are separated by 8 px. Reset card details align with the quota column and show countdowns without a redundant expiry label.",
-      "Settings shows the full config.json path. Dashboard and settings screenshots have been refreshed.",
-      "Added portable ZIP downloads for Windows and macOS."
+      "Added a subscription expiry countdown watermark to the current account and account list. Adjust its text size (0–35 px) and horizontal offset (-100–0 px) in alert settings; set the size to 0 to hide it.",
+      "Added a subscription expiry progress line with separate elapsed and remaining colors. Its width is adjustable from 0 to 10 px; set it to 0 to hide the line.",
+      "Configure the subscription expiry warning color and its 1–15 day lead time. Reset card expiry warnings have independent day and color settings.",
+      "Restore individual alert setting groups or the current settings page to their defaults. The watermark and progress line controls now show their valid ranges.",
+      "Show a loading indicator while account management reads quotas for the first time, instead of presenting the account list before the data is ready.",
+      "Made account-switch result styling and account names consistent, and clarified the subscription expiry warning and progress line labels.",
+      "Refreshed the dashboard, alert settings, and other screenshots. All accounts and quota values shown are fictional."
     ],
     "ja": [
-      "アカウントカードの間隔を 8px に統一し、リセットカードには残り時間と日付を表示します。",
-      "設定画面に config.json のフルパスを表示し、スクリーンショットを更新しました。",
-      "Windows と macOS 向けのポータブル ZIP を追加しました。"
+      "サブスクリプション期限の残り時間を表示する透かしを追加しました。文字サイズと横位置を調整でき、サイズを 0 にすると非表示になります。",
+      "経過時間と残り時間を示す期限進捗ラインを追加しました。線の太さと色を変更でき、太さを 0 にすると非表示になります。",
+      "サブスクリプションとリセットカードの期限通知日数・色を個別に設定でき、通知設定のグループや現在のページを初期値に戻せます。",
+      "アカウント管理の初回読み込み表示と、切り替え結果のスタイル・名前表示を改善しました。",
+      "ホーム画面や通知設定などの画像を更新しました。表示されるアカウントと使用量は架空のデータです。"
     ],
     "ko": [
-      "계정 카드 간격을 8px로 통일하고, 초기화 카드에는 남은 시간과 날짜를 표시합니다.",
-      "설정 화면에 config.json 경로를 표시하고 스크린샷을 갱신했습니다.",
-      "Windows 및 macOS용 포터블 ZIP을 추가했습니다."
+      "구독 만료까지 남은 시간을 표시하는 워터마크를 추가했습니다. 글자 크기와 가로 위치를 조정할 수 있으며 크기를 0으로 설정하면 숨길 수 있습니다.",
+      "경과 시간과 남은 시간을 구분하는 만료 진행선을 추가했습니다. 선 두께와 색상을 조정할 수 있으며 두께를 0으로 설정하면 숨길 수 있습니다.",
+      "구독과 초기화 카드의 만료 알림 일수와 색상을 각각 설정하고, 알림 설정 그룹이나 현재 설정 페이지를 기본값으로 복원할 수 있습니다.",
+      "계정 관리의 최초 할당량 읽기에 로딩 표시를 추가하고, 계정 전환 결과의 스타일과 이름 표시를 통일했습니다.",
+      "대시보드와 알림 설정 등의 스크린샷을 갱신했습니다. 표시된 계정과 할당량은 가상 데이터입니다."
     ]
   }
 }
