@@ -121,6 +121,8 @@ test("账户管理页复用刷新快照，切换时清除旧数据", async () =>
   controller.pauseForAccountChange();
   controller.resumeAfterAccountChange(true);
   assert.deepEqual(updates, [snapshots, []]);
+  await new Promise(setImmediate);
+  assert.deepEqual(updates, [snapshots, [], snapshots]);
 });
 
 test("当前账户失败时底部保持失败，重置计时器和其他账户成功都不能伪装已同步", async (context) => {
@@ -199,7 +201,30 @@ test("无账户时停止自动刷新，添加账户后恢复", async (context) =
   assert.ok(controller.getNextAutoRefreshDelayMs() > 0);
 });
 
-test("切换不等待旧刷新，旧结果不能覆盖新账户或结束新刷新", async () => {
+test("移除和登录不等待在线查询，连续变更合并补查且不展示旧账户", async () => {
+  const old = Promise.withResolvers();
+  const next = Promise.withResolvers();
+  const updates = [];
+  const reads = [old.promise, next.promise];
+  const { controller, calls, state } = setup(() => reads.shift(), undefined, (items) => updates.push(items));
+  const first = controller.refreshQuota();
+  controller.refreshAfterAccountsChanged();
+  controller.refreshAfterAccountsChanged();
+  assert.equal(calls.length, 1);
+  old.resolve([current({ id: "removed" })]);
+  await first;
+  assert.equal(calls.length, 2);
+  assert.deepEqual(updates, []);
+  assert.deepEqual(state.notified, []);
+  assert.equal(controller.isRefreshing(), true);
+  const latest = [current({ id: "added" })];
+  next.resolve(latest);
+  await new Promise(setImmediate);
+  assert.deepEqual(updates, [latest]);
+  assert.equal(controller.isRefreshing(), false);
+});
+
+test("切换立即返回并后台同步，旧结果不能覆盖新账户或结束新刷新", async () => {
   let resolveOld, resolveNew;
   const pending = [new Promise((done) => { resolveOld = done; }), new Promise((done) => { resolveNew = done; })];
   const { controller, state, calls } = setup(() => pending.shift());
@@ -207,8 +232,8 @@ test("切换不等待旧刷新，旧结果不能覆盖新账户或结束新刷�
   await controller.refreshQuota();
   assert.equal(calls.length, 1);
   controller.pauseForAccountChange();
-  controller.resumeAfterAccountChange(true);
-  const second = controller.refreshQuota();
+  assert.equal(controller.resumeAfterAccountChange(true), undefined);
+  assert.equal(controller.isRefreshing(), true);
   assert.equal(calls.length, 2);
   resolveOld([current()]);
   await first;
@@ -217,9 +242,19 @@ test("切换不等待旧刷新，旧结果不能覆盖新账户或结束新刷�
   assert.equal(controller.isRefreshing(), true);
   const updated = current({ id: "new" });
   resolveNew([updated]);
-  await second;
+  await new Promise(setImmediate);
   assert.equal(controller.getLatestQuota(), updated);
   assert.equal(controller.isRefreshing(), false);
+});
+
+test("切换失败后仍会恢复原账户的刷新和定时任务", async () => {
+  const snapshot = current();
+  const { controller, state } = setup(() => [snapshot]);
+  controller.pauseForAccountChange();
+  controller.resumeAfterAccountChange(false);
+  await new Promise(setImmediate);
+  assert.equal(state.rendered, snapshot);
+  assert.ok(controller.getNextAutoRefreshDelayMs() > 0);
 });
 
 test("批量调用失败会结束加载并进入可重试状态", async (context) => {

@@ -22,14 +22,13 @@ const ICONS = {
 };
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 const SUCCESS_NOTICE_DURATION_MS = 4000;
-const LOGIN_POLL_INTERVAL_MS = 1000;
+const LOGIN_POLL_INTERVAL_MS = 300;
 
 /** 只接收账户摘要；所有名称/邮箱通过 textContent 渲染，凭据不进入 DOM。 */
 export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatResetAt, formatRelativeCountdown, getSubscriptionExpiryDays = () => 3, getExpiryLineWidth = () => 1, getAlertLevel = () => 0, getEmailVisibility = () => "show", getBrowserPath = () => "", getAuthUrls = () => ({}), onOpen, onBeforeSwitch, onAfterSwitch, onAccountsChanged = () => {} }) {
   const page = document.querySelector("#accounts-section");
   const quotaLoadingOverlay = createLoadingOverlay({ container: page, className: "accounts-quota-loading" });
   quotaLoadingOverlay.show(t("readingLocalData"), t("loadingQuotaDescription"));
-  let quotaLoadingFinished = false;
   const navigation = document.querySelector("#nav-accounts");
   const newAccountBadge = navigation.querySelector(".accounts-new-badge");
   const trigger = document.querySelector("#account-switch-open");
@@ -71,7 +70,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
           <button class="accounts-button accounts-login-browser" type="button"></button>
         </section>
         <div class="accounts-target" hidden><span class="accounts-avatar"></span><div><strong></strong><span></span></div></div>
-        <div class="accounts-switch-progress" hidden><span role="status"></span><progress max="3" value="0"></progress></div>
+        <div class="accounts-switch-progress" hidden><span role="status"></span><progress max="2" value="0"></progress></div>
         <div class="accounts-editor-actions"><button class="cancel-button accounts-cancel" type="button"></button><span class="accounts-submit-group"><button class="primary-action-button accounts-submit" type="submit"></button><span class="accounts-browser-picker" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5" /></svg><select class="accounts-login-browser-select"></select></span></span></div>
       </form>
     </div>
@@ -203,7 +202,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       feedback.hidden = !visible;
       feedback.dataset.kind = kind;
       feedback.classList.toggle("is-switch-result", visible && switchResult);
-      feedback.classList.toggle("is-switch-toast", visible && switchResult);
+      feedback.classList.toggle("is-switch-toast", visible && (switchResult || key === "accountsRemoved"));
       feedback.textContent = visible ? t(key, values) : "";
       if (visible && switchResult) {
         const name = document.createElement("strong");
@@ -249,13 +248,28 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
     if (kind === "rename") input.select();
   }
 
+  function setQuotaLoading(visible) {
+    // 保留标题栏中的切换结果提示，避免刷新时显示一整页未知额度。
+    listPane.hidden = flow.hidden = headerActions.hidden = visible;
+    pageHeader.querySelector(".accounts-page-context").hidden = visible;
+    if (visible) {
+      quotaLoadingOverlay.show(t("readingLocalData"), t("loadingQuotaDescription"));
+    } else {
+      management.hidden = false;
+      quotaLoadingOverlay.hide();
+    }
+  }
+
+  function finishQuotaLoading() {
+    if (quotaLoadingOverlay.isVisible()) setQuotaLoading(false);
+  }
+
   function showList() {
     if (notice?.target === dialogFeedback) setFeedback(null);
     action = null;
     editor.hidden = true;
     find(".accounts-device-code code").textContent = "";
     find(".accounts-device-code").hidden = true;
-    listPane.hidden = false;
     renderList();
     if (dialog.open) dialog.close();
   }
@@ -275,7 +289,7 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
     const progress = find(".accounts-switch-progress");
     progress.hidden = kind !== "switch" || !busy;
     if (!progress.hidden) {
-      const label = t(["accountsSwitchPreparing", "accountsSwitchApplying", "accountsSwitchSyncing"][switchStep]);
+      const label = t(switchStep ? "accountsSwitchApplying" : "accountsSwitchPreparing");
       progress.querySelector("span").textContent = label;
       progress.querySelector("progress").value = switchStep;
       progress.querySelector("progress").setAttribute("aria-label", label);
@@ -459,32 +473,35 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         loginSession = await invoke("start_account_login", { label, method: selectedLoginMethod(), browserPath: selectedBrowser, browserAuthUrl, deviceAuthUrl });
         scheduleLoginPoll();
       } else if (kind === "switch") {
-        await onBeforeSwitch();
+        onBeforeSwitch();
         switchStep = 1; renderEditor();
         const result = await invoke("switch_saved_account", { id: account.id });
         changed = true;
         snapshot = result.snapshot ?? snapshot;
-        switchStep = 2; renderEditor();
-        // 凭据已提交，展示刷新失败不能被报告成切换失败。
-        let syncFailed = false;
-        try { await onAfterSwitch({ changed: true }); }
-        catch { syncFailed = true; }
+        setQuotaLoading(true);
+        onAfterSwitch({ changed: true });
         showList();
         setFeedback(
-          result.restartError ? "accountsRestartFailed" : syncFailed ? "accountsSyncFailed" : result.restarted ? "accountsSwitchToast" : "accountsSwitched",
+          result.restartError ? "accountsRestartFailed" : result.restarted ? "accountsSwitchToast" : "accountsSwitched",
           { name: account.label },
-          result.restartError || syncFailed || !result.restarted ? "pending" : "success",
+          result.restartError || !result.restarted ? "pending" : "success",
         );
       } else {
         const commands = { save: "save_current_account", rename: "rename_saved_account", remove: "remove_saved_account", enable: "enable_account_file_storage" };
         snapshot = await invoke(commands[kind], { ...(account ? { id: account.id } : {}), ...(kind === "save" || kind === "rename" ? { label } : {}) });
-        await onAccountsChanged();
         showList(); setFeedback(kind === "remove" ? "accountsRemoved" : kind === "enable" ? "accountsFileEnabled" : "accountsSaved");
+        onAccountsChanged();
       }
     } catch (error) {
       if (kind === "switch") {
-        setFeedback("accountsSwitchFailed", {}, "error");
-        if (!changed) await onAfterSwitch({ changed: false });
+        if (changed) {
+          finishQuotaLoading();
+          showList();
+          setFeedback("accountsSyncFailed", { name: account.label }, "pending");
+        } else {
+          setFeedback("accountsSwitchFailed", {}, "error");
+          onAfterSwitch({ changed: false });
+        }
       } else {
         setFeedback("accountsFailed", { error: String(error) }, "error");
       }
@@ -548,10 +565,11 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
       if (["completed", "failed", "cancelled"].includes(status.phase)) {
         loginSession = null;
         if (status.phase === "completed") {
-          await refresh();
-          await onAccountsChanged();
           showList();
           setFeedback(status.error ? "accountsLoginCleanup" : "accountsLoginSaved", {}, status.error ? "pending" : "success");
+          void refresh();
+          onAccountsChanged();
+          return;
         } else if (status.phase === "failed") {
           setFeedback("accountsFailed", { error: status.error }, "error");
         }
@@ -579,7 +597,10 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
         loginSession = null;
         await refresh();
         showList();
-        if (status.phase === "completed") setFeedback("accountsLoginSaved");
+        if (status.phase === "completed") {
+          setFeedback("accountsLoginSaved");
+          onAccountsChanged();
+        }
       } catch (error) {
         setFeedback("accountsFailed", { error: String(error) }, "error");
         scheduleLoginPoll();
@@ -669,5 +690,15 @@ export function createAccountSwitchView({ t, invoke, formatQuotaWindow, formatRe
   find(".accounts-back").addEventListener("click", () => { void closeEditor(); });
   editor.addEventListener("submit", submit);
   updateLanguage();
-  return { updateLanguage, checkCurrentAccount, finishQuotaLoading: () => { if (!quotaLoadingFinished) { quotaLoadingFinished = true; management.hidden = false; quotaLoadingOverlay.hide(); } }, setQuotas: (items) => { quotas = items; if (snapshot && !busy) renderList(); }, activate: () => { if (!busy) { setFeedback(null); void refresh(); } } };
+  return {
+    updateLanguage,
+    checkCurrentAccount,
+    finishQuotaLoading,
+    setQuotas: (items) => {
+      quotas = items;
+      if (snapshot && !busy) renderList();
+      if (items.length) finishQuotaLoading();
+    },
+    activate: () => { if (!busy) { setFeedback(null); void refresh(); } },
+  };
 }

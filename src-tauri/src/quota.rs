@@ -119,14 +119,15 @@ struct Endpoints<'a> {
 
 #[derive(Debug)]
 enum QueryError {
-    Unauthorized,
+    Unauthorized { revoked: bool },
     Message(String),
 }
 
 impl QueryError {
     fn message(self) -> String {
         match self {
-            Self::Unauthorized => "账户凭据已失效，请重新登录".into(),
+            Self::Unauthorized { revoked: true } => "访问令牌已被撤销（token_revoked），请重新登录该账户".into(),
+            Self::Unauthorized { revoked: false } => "账户凭据已失效，请重新登录".into(),
             Self::Message(message) => message,
         }
     }
@@ -194,7 +195,15 @@ async fn send_quota_request(
                     }
                 }
                 return match response.status() {
-                    StatusCode::UNAUTHORIZED => Err(QueryError::Unauthorized),
+                    StatusCode::UNAUTHORIZED => {
+                        // 仅识别已知错误码，响应正文和服务端消息不进入 IPC。
+                        let revoked = response.json::<Value>().await.is_ok_and(|body| {
+                            ["/error/code", "/detail/code", "/code"].iter().any(|path| {
+                                body.pointer(path).and_then(Value::as_str) == Some("token_revoked")
+                            })
+                        });
+                        Err(QueryError::Unauthorized { revoked })
+                    }
                     StatusCode::FORBIDDEN => Err(QueryError::Message(
                         "额度服务拒绝访问（HTTP 403），请检查网络或账户权限".into(),
                     )),
@@ -254,14 +263,16 @@ async fn query_account_quota(
 ) -> QuotaOutcome {
     let mut result = query_details(client, &target.auth, &target.account_id, endpoints).await;
     let mut refreshed_auth = None;
-    if matches!(result, Err(QueryError::Unauthorized)) {
+    if let Err(QueryError::Unauthorized { revoked }) = &result {
         match oauth::refresh_auth_at(client, &target.auth, endpoints.token).await {
             Ok(auth) => {
                 result = query_details(client, &auth, &target.account_id, endpoints).await;
                 // 即使重试额度失败，也必须保存已经轮换的新令牌。
                 refreshed_auth = Some(auth);
             }
-            Err(error) => result = Err(QueryError::Message(error)),
+            // 访问令牌撤销后仍允许续期一次，失败时保留首次查询的明确原因。
+            Err(error) if !revoked => result = Err(QueryError::Message(error)),
+            Err(_) => {}
         }
     }
     // 订阅信息独立查询，不能以旧令牌中的日期代替实时账户状态。
@@ -523,6 +534,27 @@ mod tests {
             );
             let ipc = serde_json::to_string(&result.snapshot).unwrap();
             assert!(!ipc.contains("next-access") && !ipc.contains("next-refresh"));
+        });
+    }
+
+    #[test]
+    fn revoked_token_reason_survives_failed_refresh_without_leaking_details() {
+        tauri::async_runtime::block_on(async {
+            let (url, server) = serve(vec![
+                (401, r#"{"error":{"code":"token_revoked","message":"private-detail"}}"#),
+                (401, "private-refresh-error"),
+            ]);
+            let client = reqwest::Client::builder().no_proxy().build().unwrap();
+            let endpoints = Endpoints {
+                usage: &url,
+                credits: &url,
+                token: &url,
+                account_check: None,
+            };
+            let result = query_account_quota(target(), &client, &endpoints).await;
+            let error = result.snapshot.error.unwrap();
+            assert!(error.contains("token_revoked") && !error.contains("private"));
+            assert_eq!(server.join().unwrap().len(), 2);
         });
     }
 

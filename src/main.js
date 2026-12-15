@@ -139,21 +139,13 @@ const accountSwitchView = createAccountSwitchView({
   getBrowserPath: () => settingsController.getSettings().browserPath,
   onOpen: () => setDashboardSection("accounts"),
   getAuthUrls: () => settingsController.getSettings(),
-  onBeforeSwitch: async () => {
+  onBeforeSwitch: () => {
     if (autoRefreshTimer !== null) window.clearTimeout(autoRefreshTimer);
     autoRefreshTimer = null;
-    await refreshController.pauseForAccountChange();
+    refreshController.pauseForAccountChange();
   },
-  onAccountsChanged: () => refreshController.refreshQuota(),
-  onAfterSwitch: async ({ changed }) => {
-    refreshController.resumeAfterAccountChange(changed);
-    try {
-      await refreshController.refreshQuota();
-      if (changed && !refreshController.getLatestQuota()?.windows?.length) throw new Error("Account quota unavailable");
-    } finally {
-      restartAutoRefreshTimer();
-    }
-  },
+  onAccountsChanged: () => refreshController.refreshAfterAccountsChanged(),
+  onAfterSwitch: ({ changed }) => refreshController.resumeAfterAccountChange(changed),
 });
 let pendingWindowResize = false;
 const settingsView = createSettingsDialogView({
@@ -173,7 +165,6 @@ const settingsView = createSettingsDialogView({
       }
     }
     finally { refreshController.resumeAfterAccountChange(false); }
-    void refreshController.refreshQuota();
   },
 });
 // 页面状态集中在入口层：视图模块保持无状态，方便被语言切换和刷新复用。

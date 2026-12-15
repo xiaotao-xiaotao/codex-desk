@@ -27,6 +27,7 @@ export function createRefreshController({
   let latestQuota = null;
   let latestQuotaSyncedAt = null;
   let refreshing = false;
+  let accountsChangedDuringRefresh = false;
   let nextAutoRefreshAt = Date.now() + getAutoRefreshIntervalMs();
   let consecutiveRefreshFailures = 0;
   let latestRefreshError = "";
@@ -108,7 +109,7 @@ export function createRefreshController({
         invoke("read_account_quotas"),
         Promise.resolve().then(refreshAccount).then(() => true, () => false),
       ]);
-      if (version !== accountVersion) return;
+      if (version !== accountVersion || accountsChangedDuringRefresh) return;
       // 空账户列表应保留登录引导，有成功结果时应保留可用账户的额度。
       hasAvailableQuotas = snapshots.length === 0 || snapshots.some((snapshot) => snapshot.success);
       accountQuotaView.setSnapshots(snapshots);
@@ -153,7 +154,7 @@ export function createRefreshController({
         console.warn("额度提醒失败", error);
       }
     } catch (error) {
-      if (version !== accountVersion) return;
+      if (version !== accountVersion || accountsChangedDuringRefresh) return;
       console.error(error);
       consecutiveRefreshFailures += 1;
       latestRefreshError = error instanceof Error ? error.message : String(error);
@@ -166,15 +167,26 @@ export function createRefreshController({
     } finally {
       if (version === accountVersion) {
         refreshing = false;
-        onRefreshingChange(false);
-        renderSyncedStatus();
+        if (accountsChangedDuringRefresh) {
+          accountsChangedDuringRefresh = false;
+          void refreshQuota();
+        } else {
+          onRefreshingChange(false);
+          renderSyncedStatus();
+        }
       }
     }
   }
 
   return {
+    refreshAfterAccountsChanged: () => {
+      // 本地变更已经提交，弹窗不等待网络。连续变更只在旧查询结束后补查一次。
+      if (refreshing) accountsChangedDuringRefresh = true;
+      else void refreshQuota();
+    },
     pauseForAccountChange: () => {
       accountChangePaused = true;
+      accountsChangedDuringRefresh = false;
       ++accountVersion;
       refreshing = false;
       onRefreshingChange(false);
@@ -188,6 +200,8 @@ export function createRefreshController({
         consecutiveRefreshFailures = 0; latestRefreshError = "";
       }
       accountChangePaused = false;
+      // 切换结果由本机服务确认。额度在后台同步，并由本轮查询安排下次刷新或重试。
+      void refreshQuota();
     },
     getLatestQuota: () => latestQuota,
     getLatestQuotaSyncedAt: () => latestQuotaSyncedAt,

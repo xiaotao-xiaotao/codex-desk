@@ -142,6 +142,9 @@ impl AccountStore {
                 .as_ref()
                 .is_some_and(|id| same_identity(id, &account.identity))
                 && current_auth.as_ref().is_some_and(|auth| {
+                    if credentials_older(auth, &account.auth) {
+                        return false;
+                    }
                     ["id_token", "access_token", "refresh_token"]
                         .iter()
                         .any(|field| {
@@ -214,6 +217,9 @@ impl AccountStore {
             .iter_mut()
             .find(|a| same_identity(&a.identity, &id))
         {
+            if credentials_older(&auth, &account.auth) {
+                return Err("该凭据早于已保存的登录，已保留较新的凭据，请重新连接账户".into());
+            }
             account.label = label;
             account.identity = id;
             account.auth = auth;
@@ -293,8 +299,11 @@ impl AccountStore {
                     .iter_mut()
                     .find(|a| same_identity(&a.identity, &current_id))
                 {
-                    current.auth = normalized_auth(&auth)?;
-                    current.updated_at = now();
+                    // 独立登录不会改写 auth.json，切走时不能用旧会话覆盖新登录。
+                    if !credentials_older(&auth, &current.auth) {
+                        current.auth = normalized_auth(&auth)?;
+                        current.updated_at = now();
+                    }
                 }
             } else {
                 return Err("当前登录不是可切换的 ChatGPT 账户，请先检查登录方式".into());
@@ -321,7 +330,7 @@ impl AccountStore {
         self.snapshot()
     }
 
-    /// 当前账户优先使用实时凭据；未保存的当前登录也可查询，不要求安装 CLI。
+    /// 同一账户优先查询较新的凭据，未保存的当前登录也可查询。
     pub fn quota_targets(&self) -> Result<Vec<QuotaTarget>, String> {
         let current_auth = if self.storage_mode().ok().as_deref() == Some("file") {
             self.read_current()
@@ -346,11 +355,10 @@ impl AccountStore {
                     label: account.label,
                     email: account.identity.email,
                     account_id: account.identity.account_id,
-                    auth: if selected {
-                        current_auth.as_ref().unwrap().clone()
-                    } else {
-                        saved_auth.clone()
-                    },
+                    auth: current_auth.as_ref()
+                        .filter(|live| selected && !credentials_older(live, &saved_auth))
+                        .unwrap_or(&saved_auth)
+                        .clone(),
                     saved_auth: Some(saved_auth),
                 })
             })
@@ -502,6 +510,26 @@ fn same_identity(a: &Identity, b: &Identity) -> bool {
 fn claim(token: Option<&str>) -> Option<Value> {
     let payload = token?.split('.').nth(1)?;
     serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload).ok()?).ok()
+}
+
+// 只在同一身份内比较。文件修改、重命名和重新保存都不代表令牌重新签发。
+fn credentials_older(candidate: &Value, saved: &Value) -> bool {
+    fn issued(auth: &Value) -> Option<i64> {
+        claim(auth.pointer("/tokens/access_token")?.as_str())?.get("iat")?.as_i64()
+    }
+    fn refreshed(auth: &Value) -> Option<time::OffsetDateTime> {
+        time::OffsetDateTime::parse(
+            auth.get("last_refresh")?.as_str()?,
+            &time::format_description::well_known::Rfc3339,
+        ).ok()
+    }
+    if let Some((a, b)) = issued(candidate).zip(issued(saved)) {
+        if a != b {
+            return a < b;
+        }
+    }
+    // 同秒签发或缺少 iat 时比较刷新时间，无法判断时保留原有轮换行为。
+    refreshed(candidate).zip(refreshed(saved)).is_some_and(|(a, b)| a < b)
 }
 
 fn nonempty(value: Option<&Value>) -> Option<&str> {
@@ -760,6 +788,40 @@ mod tests {
             targets[0].saved_auth.as_ref().unwrap()["tokens"]["refresh_token"],
             "original"
         );
+    }
+
+    #[test]
+    fn independent_login_survives_stale_live_file_and_switching() {
+        let (_dir, store) = setup();
+        let live = store.home.join("auth.json");
+        let mut old = auth("a", "old");
+        let mut new = normalized_auth(&auth("a", "new")).unwrap();
+        for (value, issued) in [(&mut old, 100), (&mut new, 200)] {
+            let payload = URL_SAFE_NO_PAD.encode(json!({"iat":issued}).to_string());
+            value["tokens"]["access_token"] = format!("test.{payload}.test").into();
+        }
+        write_json(&live, &old).unwrap();
+        store.save_login(&new, "个人").unwrap();
+        let a = store.snapshot().unwrap().accounts[0].id.clone();
+        assert!(!store.snapshot().unwrap().current_credentials_changed);
+        assert!(store.save_current("旧副本").is_err());
+        assert_eq!(store.quota_targets().unwrap()[0].auth, new);
+        assert_eq!(store.read_current().unwrap(), old);
+        store.save_login(&auth("b", "other"), "工作").unwrap();
+        let b = store.load().unwrap().accounts[1].id.clone();
+        store.activate(&b).unwrap();
+        store.activate(&a).unwrap();
+        assert_eq!(store.read_current().unwrap(), new);
+    }
+
+    #[test]
+    fn refresh_time_fallback_compares_instants_and_accepts_newer_rotation() {
+        let mut old = auth("a", "old");
+        let mut new = auth("a", "new");
+        old["last_refresh"] = "2026-12-15T08:00:00+08:00".into();
+        new["last_refresh"] = "2026-12-15T00:01:00Z".into();
+        assert!(credentials_older(&old, &new));
+        assert!(!credentials_older(&new, &old));
     }
 
     #[test]
